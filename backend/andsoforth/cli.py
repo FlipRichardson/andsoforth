@@ -56,6 +56,14 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_migrate(_args: argparse.Namespace) -> int:
+    from .db import upgrade
+
+    upgrade()
+    print("database is at the latest migration")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="andsoforth", description=__doc__.splitlines()[0])
     parser.add_argument("--version", action="version", version=f"andsoforth {__version__}")
@@ -63,6 +71,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor = sub.add_parser("doctor", help="check settings, folders and database")
     doctor.set_defaults(func=cmd_doctor)
+
+    migrate = sub.add_parser("migrate", help="upgrade the database to the latest migration")
+    migrate.set_defaults(func=cmd_migrate)
 
     return parser
 

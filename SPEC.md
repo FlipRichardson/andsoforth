@@ -198,13 +198,14 @@ Two regular hosts: competent, likeable, dry-witted. No fixed roles: both explain
 |---|---|
 | `channels` | slug, name, color, default_profile, feed_title |
 | `episodes` | id, channel_id, number, title, status, current_step, profile, cast, banter, cold_open, director_note, signoff_by, duration_s, cost_chars, created_at, finished_at, published_at, error |
-| `sources` | id, episode_id, kind (pdf, arxiv, text), title, authors, year, url, doi, path |
-| `jobs` | id, episode_id, start_step, state (queued, running, done, failed), attempts, locked_at, log |
+| `sources` | id, episode_id, position (the `<n>` in `00_source/<n>.md`), kind (pdf, arxiv, text), title, authors (JSON list), year, url, doi, arxiv_id, path |
+| `jobs` | id, episode_id, start_step, state (queued, running, done, failed), attempts, locked_at, log, created_at |
 | `archive` | episode_id, topics, keywords, summary, embedding (milestone 5, with the `vector` extension) |
 
 Files stay in the file system (`data/episodes/<id>/`); the database holds status and references.
 
 - **Episode ID:** readable text, also used as the folder name: `<YYYYMMDD>-<slug>-<4 hex>`, e.g. `20261213-chinchilla-3f2a` (date of creation, slug from the title or file name, random suffix against collisions).
+- **Episode status:** `new`, `running`, `failed`, `finished`, `published`. Allowed values are CHECK constraints (plain strings, no Postgres enums), likewise `signoff_by`, `sources.kind`, `jobs.state` and steps 0 to 8. The episode number is unique per channel and assigned on publishing. Deleting an episode deletes its sources and jobs; a channel with episodes cannot be deleted.
 - **`finished_at`:** set when the pipeline has completed every step it was asked to run (in milestone 1: through step 5). `published_at` is set only when the episode is in the feed (milestone 3).
 
 ## 10. Milestones
