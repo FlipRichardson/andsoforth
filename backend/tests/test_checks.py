@@ -16,10 +16,11 @@ def seg(id_, part, lead, turns):
 
 def clean_script():
     return [
-        seg("S1", "cold_open", "nora", [("nora", "Okay, here is a puzzle for you."), ("theo", "Go on then.")]),
-        seg("S2", "key_idea", "theo", [("theo", FILL), ("nora", FILL), ("theo", FILL), ("nora", FILL),
+        seg("S1", "cold_open", "nora", [("nora", "Okay, here is a puzzle for you."), ("theo", "Go on then."),
+                                        ("nora", "Same budget, two choices.")]),
+        seg("S2", "key_idea", "theo", [("theo", "Hi, this is and so on and so forth. " + FILL), ("nora", FILL), ("theo", FILL), ("nora", FILL),
                                        ("theo", FILL), ("nora", FILL), ("theo", FILL)]),
-        seg("S3", "wrap_up", "nora", [("theo", "That was a good one."),
+        seg("S3", "wrap_up", "nora", [("nora", "That was a good one."), ("theo", "It was."),
                                       ("nora", "And that is the rule, and so on, and so forth.")]),
     ]
 
@@ -63,10 +64,18 @@ def test_sign_off_and_talk_share():
     for t in s[1].turns:
         t.speaker = "nora"  # Theo leads S2 but says nothing
     found = check_script(s, CONFIG, signoff="nora")
-    assert ("sign_off", "S3.2") in {(f.rule, f.where) for f in found}
+    assert ("sign_off", "S3.3") in {(f.rule, f.where) for f in found}
     talk = [f.message for f in found if f.rule == "talk_share"]
     assert any("Theo leads but speaks 0%" in m for m in talk)
     assert any("Nora speaks" in m and "of the episode" in m for m in talk)
+
+
+def test_same_speaker_and_greeting():
+    s = clean_script()
+    s[1].turns[0].text = FILL
+    s[1].turns[1].speaker = "theo"
+    found = {(f.rule, f.where) for f in check_script(s, CONFIG, signoff="nora")}
+    assert ("same_speaker", "S2.2") in found and ("greeting", "S2.1") in found
 
 
 def test_number_density():

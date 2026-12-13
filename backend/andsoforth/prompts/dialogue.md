@@ -43,7 +43,7 @@ How the hosts talk:
 - Banter: {{ banter }}. {{ banter_text }}
 {% for rule in style_rules %}- {{ rule }}
 {% endfor %}- Never use these phrases: {{ banned_phrases | join("; ") }}.
-- The catchphrase "{{ catchphrase }}" is said exactly once in the episode: by {{ signoff_name }}, at the very end of the last segment. Never anywhere else.
+- The catchphrase "{{ catchphrase }}" is said exactly once in the episode: by {{ signoff_name }}, at the very end of the last segment. Never anywhere else. The show's name, "{{ show_name }}", is the same words: say it in the greeting after the jingle, which does not count as the catchphrase, and nowhere else.
 
 Output: the turns of this segment only, each with the speaker ("nora" or "theo"), the text, and the fact IDs. Plain spoken text; the voice annotations are added later.
 
@@ -86,6 +86,6 @@ Write segment {{ segment_id }} ({{ part }}) now. {{ lead }} leads; {{ other }} i
 - Length: about {{ budget }} words in total, at least {{ lo }} and at most {{ hi }}.
 {% if previous_name %}- {{ previous_name }} spoke last in the previous segment, so the first turn of this segment is not {{ previous_name }}'s.
 {% endif %}{% if is_cold_open %}- This is the cold open, before the jingle and the greeting: two to four turns, straight into the hook. No greeting, no introduction of the show or the paper. Never give away the answer.
-{% endif %}{% if is_greeting %}- This segment comes right after the jingle. Open it with a short greeting: the show's name and the two hosts, then introduce the paper by ear (what it is about, the first author and colleagues, the year). Never "welcome back": there are no earlier episodes yet. Then go into the segment.
+{% endif %}{% if is_greeting %}- This segment comes right after the jingle. Open it with a short greeting in full sentences: the show's name ("{{ show_name }}") and the two hosts, then introduce the paper by ear (what it is about, the first author and colleagues, the year). Never "welcome back": there are no earlier episodes yet. Then go into the segment.
 {% endif %}{% if is_last %}- This is the last segment. {{ signoff_name }} has the last turn, and its final sentence ends with "{{ catchphrase }}", worked into the sentence (for example "and then it's scaling laws, {{ catchphrase }}."), not tacked on as a separate line.
 {% endif %}

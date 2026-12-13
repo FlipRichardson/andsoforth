@@ -118,6 +118,16 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
             add("numbers_per_turn", where, f"{len(nums)} numbers in one turn ({'; '.join(nums)}): "
                                            f"let each one land")
 
+    # the same host twice in a row reads like a split turn (step 6 splits long turns itself)
+    for (_w1, _s1, a), (w2, _s2, b) in zip(all_turns, all_turns[1:]):
+        if a.speaker == b.speaker:
+            add("same_speaker", w2, f"{names.get(b.speaker, b.speaker)} speaks twice in a row")
+
+    # the greeting after the jingle names the show (first segment after the cold open)
+    body = [s for s in segments if s.part != "cold_open"]
+    if body and not _phrase_re(show.name).search(" ".join(t.text for t in body[0].turns[:3])):
+        add("greeting", f"{body[0].id}.1", f"the greeting does not name the show ({show.name!r})")
+
     # pet phrases: at most once per episode, and only by their owner
     for owner, phrase, rx in pet:
         uses = [(w, t) for w, _s, t in all_turns if rx.search(t.text)]
@@ -127,8 +137,10 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
             if t.speaker != owner:
                 add("pet_phrase", w, f"{phrase!r} is {names[owner]}'s phrase, said by {names.get(t.speaker, t.speaker)}")
 
-    # sign-off: exactly once, in the last turn, by the sign-off host
-    uses = [w for w, _s, t in all_turns if catch.search(t.text)]
+    # sign-off: exactly once, in the last turn, by the sign-off host. The show's name is the same
+    # words; saying it in the greeting (first turns after the jingle) is not the catchphrase.
+    greeting = {f"{body[0].id}.{i}" for i in (1, 2, 3)} if body else set()
+    uses = [w for w, _s, t in all_turns if catch.search(t.text) and w not in greeting]
     if all_turns:
         last_where, _s, last = all_turns[-1]
         if last.speaker != signoff or not ends_with_catchphrase(last.text, show.catchphrase):
@@ -154,7 +166,7 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
                 add("talk_share", s.id, f"{names[s.lead]} leads but speaks {share:.0%} of the words "
                                         f"(about 55 to 65 %)")
         nums = [n for t in s.turns for n in numbers_in(t.text)]
-        if seg_total and len(nums) > MAX_NUMBERS_PER_100_WORDS * seg_total / 100:
+        if len(nums) > max(MAX_NUMBERS_PER_TURN, MAX_NUMBERS_PER_100_WORDS * seg_total / 100):
             add("numbers", s.id, f"{len(nums)} numbers in {seg_total} words; by ear, about "
                                  f"{MAX_NUMBERS_PER_100_WORDS:g} per hundred words")
     grand = sum(totals.values())
