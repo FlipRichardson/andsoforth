@@ -1,6 +1,6 @@
 # Specification: "and so on and so forth"
 
-Status: 2026-12-13. All decisions come from the concept document "and so on and so forth – Konzept". This file is the binding basis for the implementation. When something changes, update this file.
+Status: 2026-12-13 (milestone 1 decisions added). All decisions come from the concept document "and so on and so forth – Konzept" and from the owner's answers during implementation. This file is the binding basis for the implementation. When something changes, update this file.
 
 ## 1. What we are building
 
@@ -17,9 +17,9 @@ A self-hosted system that automatically turns scientific papers (or any document
 |---|---|
 | Backend language | Python 3.12 |
 | Backend | FastAPI, Uvicorn, SQLAlchemy 2, Alembic (migrations from the very first table), httpx |
-| Database | PostgreSQL 16, **also locally** (via Docker). No SQLite. |
+| Database | PostgreSQL 16, **also locally** (via Docker). No SQLite. Image `pgvector/pgvector:pg16` from the start (has arm64); the `vector` extension and the `archive` table follow in milestone 5. |
 | Frontend | React 19, Vite, Tailwind CSS v4, JavaScript (no TypeScript), one file per component |
-| Script LLM | Mistral API (Large for brief, plan, editor and fact check; model configurable per step) |
+| Script LLM | Mistral API (Large for brief, plan, editor and fact check; model and temperature per step in `config/pipeline.yaml`). Milestone 1 uses Mistral Large for **all** steps, dialogue included. |
 | PDF to Markdown | Mistral OCR (detects block types such as title, table, equation) |
 | Voices | Voxtral TTS 3 (`voxtral-mini-tts-3-0`) through the finished `renderer/` |
 | Take verification | Voxtral Transcribe (`voxtral-mini-transcribe-3`), built into the renderer |
@@ -80,8 +80,9 @@ The pipeline separates "what is said" (brief, plan) from "how it is said" (dialo
 | 8 | Follow-up | episode, script | archive entry (DB), proposals for the show memory |
 
 ### Step 0: Preparation
-- Convert the PDF to Markdown with Mistral OCR. Use block types and headings to split it into **main text, appendix and references**. Nothing is deleted.
-- Keep the metadata: title, authors, year, arXiv ID or DOI, link.
+- Convert the PDF to Markdown with Mistral OCR. The raw OCR response is saved first (`00_source/<n>_ocr.json`), since it is a paid result. Use block types and headings to split it into **main text, appendix and references**. Nothing is deleted.
+- **Fallback:** if no appendix or references heading is found, everything stays in the main text and the episode's `review.md` gets a warning.
+- Keep the metadata: title, authors, year, arXiv ID or DOI, link. If an arXiv ID is known (link or text), the metadata comes from the arXiv API (free); otherwise a small LLM call reads it from the first page.
 - Inputs: a PDF file, an arXiv link, later data from PaperPulse. The data model allows several sources per episode (a list); the single-source case is built first.
 - Very long documents: treat each chapter as its own "source".
 
@@ -110,7 +111,8 @@ JSON with:
 - **Required moments per episode:** a hook in the cold open, "the one thing to remember" (hinted at, worked out, repeated in other words at the end), a prediction moment, at least one analogy and where it breaks, a worked mini example, a real point of disagreement, an interim summary after the hardest part, 2 to 4 light moments.
 - Cold open: 2 to 4 turns, 20 to 40 seconds, varying type (surprising result, everyday situation, Theo's skepticism, a question to the other host, callback to an earlier episode). Never gives away the answer.
 - At most one callback to the show memory per episode, and only if it fits naturally.
-- **Sign-off:** every episode ends with the show's catchphrase "…and so on, and so forth." as the last spoken words. It is worked into the final sentence (e.g. "…and then it's scaling laws, and so on, and so forth."), not tacked on as a separate line. The hosts take turns saying it from episode to episode (stored in the show memory). The phrase appears nowhere else in the episode, so it stays special.
+- **Sign-off:** every episode ends with the show's catchphrase "…and so on, and so forth." as the last spoken words. It is worked into the final sentence (e.g. "…and then it's scaling laws, and so on, and so forth."), not tacked on as a separate line. The hosts take turns saying it from episode to episode. The phrase appears nowhere else in the episode, so it stays special.
+- **Who signs off:** stored as `signoff_by` (`nora` or `theo`) on the episode, taken from the plan. The plan step sets it to the other host of the **most recently finished episode** in the database (by `finished_at`, across all channels, excluding the episode itself; `nora` if there is none). It is not kept in a YAML file. Resume stays correct: as long as `02_plan.json` exists, its value is used unchanged; if step 2 runs again, it is derived again by the same rule, so an episode never influences its own sign-off. Episodes run one at a time, so two planned but unfinished episodes cannot collide.
 
 ### Step 3: Dialogue per segment (temperature 0.7 to 0.8)
 - Segments are written **one after another**. Each call receives its segment's sources **in full** (no retrieval), the brief, the whole plan, the dialogue so far and the character cards.
@@ -146,9 +148,9 @@ One call with paper, brief and the numbered script. The result is a list (turn, 
 
 - **Structured output:** Mistral with a JSON schema. Pydantic validates the result; on failure the exact error goes back to Mistral (up to 2 retries).
 - **Prompts as versioned files** in `backend/andsoforth/prompts/`. Context in XML tags (`<paper>`, `<brief>`, `<plan>`, `<dialogue_so_far>`).
-- **Length:** standard 15 minutes; the plan may deviate by ±30 % depending on the paper. A segment below 70 % of its word budget is requested again.
+- **Length:** standard 15 minutes; the plan may deviate by ±30 % depending on the paper. A segment below 70 % or above about 130 % of its word budget is requested again, **once**, with the measured word count in the request. If the retry is still outside the range, it is kept and noted in `review.md`.
 - **Temperature per step** as in section 4; model per step in the configuration.
-- **Checks in code** (no LLM): valid speakers, maximum turn length, no stage directions ("she said thoughtfully"), no brackets except Voxtral tags, no Markdown, no emojis, a list of banned phrases (including "delve", "fascinating", "game-changer", "Welcome back", "Great question"), pet phrases at most once per episode, the sign-off "and so on, and so forth" exactly once and only in the last turn, talk share per segment about 55 to 65 % for the leading host and ±10 % over the episode.
+- **Checks in code** (no LLM): valid speakers, maximum turn length, no stage directions ("she said thoughtfully"), no brackets except Voxtral tags, no Markdown, no emojis, a list of banned phrases (including "delve", "fascinating", "game-changer", "Welcome back", "Great question"), pet phrases at most once per episode, the sign-off "and so on, and so forth" exactly once and only in the last turn, talk share per segment about 55 to 65 % for the leading host and ±10 % over the episode. Also from the listening tests: no one-word sentence with a full stop at the start of a turn, no ellipses. The checks run after steps 3, 4 and 5. They do **not** block: their findings go to the editor (step 4) as input and the remaining ones into `review.md`.
 
 **Three levels of steering:**
 
@@ -195,18 +197,21 @@ Two regular hosts: competent, likeable, dry-witted. No fixed roles: both explain
 | Table | Key fields |
 |---|---|
 | `channels` | slug, name, color, default_profile, feed_title |
-| `episodes` | id, channel_id, number, title, status, current_step, profile, cast, banter, cold_open, director_note, duration_s, cost_chars, created_at, published_at, error |
+| `episodes` | id, channel_id, number, title, status, current_step, profile, cast, banter, cold_open, director_note, signoff_by, duration_s, cost_chars, created_at, finished_at, published_at, error |
 | `sources` | id, episode_id, kind (pdf, arxiv, text), title, authors, year, url, doi, path |
 | `jobs` | id, episode_id, start_step, state (queued, running, done, failed), attempts, locked_at, log |
-| `archive` | episode_id, topics, keywords, summary, embedding |
+| `archive` | episode_id, topics, keywords, summary, embedding (milestone 5, with the `vector` extension) |
 
 Files stay in the file system (`data/episodes/<id>/`); the database holds status and references.
+
+- **Episode ID:** readable text, also used as the folder name: `<YYYYMMDD>-<slug>-<4 hex>`, e.g. `20261213-chinchilla-3f2a` (date of creation, slug from the title or file name, random suffix against collisions).
+- **`finished_at`:** set when the pipeline has completed every step it was asked to run (in milestone 1: through step 5). `published_at` is set only when the episode is in the feed (milestone 3).
 
 ## 10. Milestones
 
 Each milestone ends with an acceptance check by the owner.
 
-1. **Skeleton and script (steps 0 to 5):** repo structure, configuration, Postgres with Alembic, Mistral client with a mock for tests, CLI `python -m andsoforth run <pdf> --channel <channel> --profile standard`. *Acceptance:* three real papers produce scripts that the owner reads and rates **before** any audio is made.
+1. **Skeleton and script (steps 0 to 5):** repo structure, configuration, Postgres with Alembic, Mistral client with a mock for tests, CLI `python -m andsoforth run <pdf|arxiv-url> --channel <channel> --profile standard`, plus `resume <id> [--from-step N]` and `status`. Per episode a `review.md` for reading: metadata, the one thing to remember, plan overview, final script, fact-check report, remaining check findings and warnings, length and tokens. Only the duo cast; no archive and no "related past episodes" yet. *Acceptance:* three real papers (Chinchilla, BatchNorm and a third one from the owner) produce scripts that the owner reads and rates **before** any audio is made.
 2. **Performance version and sound (steps 6 and 7 without the feed):** performance prompt, renderer integration, MP3, chapters, transcript, show notes. *Acceptance:* one complete, listenable episode.
 3. **Automation on the Pi:** Docker Compose, worker with the `jobs` table, inbox, feeds, nginx, Tailscale port. *Acceptance:* drop a PDF into the inbox; later the episode shows up in AntennaPod.
 4. **Web app.** *Acceptance:* upload, status, player, restart from a step.

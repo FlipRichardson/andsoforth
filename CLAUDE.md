@@ -59,4 +59,5 @@ data/                   local or Docker volume only, never in Git
 
 ## Git
 
-- Small commits with clear messages. Never commit `data/`, `runs/`, `cache/`, audio files or `.env`.
+- Small commits with clear messages, one per plan step. Never commit `data/`, `runs/`, `cache/`, audio files or `.env`.
+- **Never push without asking the owner first.**
