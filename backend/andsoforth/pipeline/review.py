@@ -11,6 +11,7 @@ in the plan, and asked generic questions.
 import re
 
 from .brief import Brief, Fact, load_brief
+from .dialogue import load_dialogue
 from .plan import MOMENTS, PlanFile, load_plan
 from .runner import load_settings
 from .workspace import Workspace, read_json, write_text
@@ -68,6 +69,8 @@ def _warnings(ws: Workspace) -> list[str]:
             warnings += [f"Step 0, source {m['n']}: {w}" for w in m.get("warnings", [])]
     if ws.plan.exists():
         warnings += [f"Plan: {w}" for w in load_plan(ws.plan).warnings]
+    if ws.dialogue.exists():
+        warnings += [f"Dialogue, {s.id}: {w}" for s in load_dialogue(ws.dialogue).segments for w in s.warnings]
     if not warnings:
         return []
     return ["## Warnings", ""] + [f"- {w}" for w in warnings] + [""]
@@ -172,6 +175,24 @@ def _questions(ws: Workspace) -> list[str]:
     return ["## Questions for the owner", ""] + [f"{i}. {q}" for i, q in enumerate(qs, 1)] + [""]
 
 
+# --- script, plan and brief ---
+
+def _script(ws: Workspace) -> list[str]:
+    d = load_dialogue(ws.dialogue)
+    budget = sum(s.word_budget for s in d.segments)
+    out = ["## Script (dialogue, step 3)", "",
+           f"{d.words} words, about {d.words / 150:.1f} minutes (plan: {budget} words). "
+           f"Fact IDs after each turn are the facts it relies on (see the brief below).", ""]
+    for s in d.segments:
+        retry = ", after a length retry" if s.length_retry else ""
+        out += [f"### {s.id} {s.title} ({s.part}, lead {s.lead.title()}, {s.words} of {s.word_budget} words{retry})",
+                ""]
+        for t in s.turns:
+            facts = f" <sub>{', '.join(t.fact_ids)}</sub>" if t.fact_ids else ""
+            out += [f"**{t.speaker.title()}:** {t.text}{facts}", ""]
+    return out
+
+
 # --- plan and brief ----------------------------------------------------------------
 
 def _plan(ws: Workspace, facts: dict[str, Fact]) -> list[str]:
@@ -237,6 +258,8 @@ def _brief(n: int, b: Brief) -> list[str]:
 def write_review(ws: Workspace) -> None:
     briefs = _briefs(ws)
     lines = _header(ws) + _warnings(ws) + _checks(ws) + _questions(ws)
+    if ws.dialogue.exists():
+        lines += _script(ws)
     if ws.plan.exists():
         lines += _plan(ws, _fact_index(briefs))
     for n, b in briefs.items():

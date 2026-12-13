@@ -128,6 +128,10 @@ JSON with:
 - Each turn lists the fact IDs it uses (a field that is not read out).
 - General knowledge for analogies and background is allowed but never presented as a claim of the paper.
 - Segment transitions: the first speaker of a segment differs from the last speaker of the previous one. No phrases like "after the break".
+- "In full" means the main text and the appendix; the references are covered by the brief's prior work. The parts that are the same for every segment (paper, brief, plan, character cards) come first in the prompt and the dialogue so far and the segment last, so Mistral's prompt cache can reuse the prefix. About 35,000 input tokens per call for Chinchilla.
+- **Greeting:** the first segment after the cold open (the first segment if there is none) opens with a short greeting after the jingle: the show's name, the two hosts, and the paper introduced by ear (what it is about, first author and colleagues, year). No "welcome back" while there are no earlier episodes.
+- **Checked in code** (violations go back to the model, because later steps rely on them): valid speakers, fact IDs from the brief, the first-speaker rule, two to four turns in the cold open, and in the last segment the sign-off host's last turn ending with the catchphrase. Everything else is in the non-blocking checks (section 5).
+- Each finished segment is saved in `03_segments/` at once; a resume continues with the next segment, so no paid segment is lost.
 
 ### Step 4: Editor (temperature 0.4)
 Removes repetition, smooths transitions, limits turn length, checks the required moments and a checklist against annoying characters: Does a joke delay an explanation? Do both hosts sound the same? Is a gag forced?

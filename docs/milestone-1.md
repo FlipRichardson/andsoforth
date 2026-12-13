@@ -16,7 +16,7 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 | 1.5 | Runner (resume, `--from-step`, `--to-step`), `run`/`resume`/`status`, migration `0002` | done (`686611e`); PDF only (`73fef6b`) |
 | 1.6 | Step 0: OCR, split into main text/appendix/references, metadata via LLM; prompt loader | done (`f76ab9e`); real run on Chinchilla OK after a DOI fix |
 | 1.7 | Steps 1 and 2: brief and plan (prompts, schemas, sign-off rule) | done (`79f28ef`, `6d8b1ea`); v2 after the critical review of the first real run: prompts, segment rules, `review.md` checks |
-| 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | open |
+| 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | built and tested with the fake; real run waits for the owner's OK |
 | 1.9 | Code checks (SPEC 5), plus em dashes | open |
 | 1.10 | Steps 4 and 5: editor, fact check with corrections | open |
 | 1.11 | `review.md` per episode with listening/reading questions | brief and plan done (v2: checks, quoted questions, fact texts beside the plan); script part open |
@@ -24,7 +24,7 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 ## Waiting for the owner
 
-- Third paper (Chinchilla and BatchNorm are in `data/inbox/ml/`).
+- Third paper: chosen (the owner's Solar RRL paper on contactless IV measurement, channel `ml`, in `data/inbox/ml/`). Not run yet.
 - Review of config proposals (see `config/README.md`, section "Waiting for the owner's review").
 - Channel for the third paper if it is not about machine learning.
 - Pin a dated Mistral Large model ID? The API only reports `mistral-large-latest` (see `docs/llm-notes.md`).
