@@ -104,13 +104,15 @@ def test_step_that_writes_nothing_is_an_error(episode, committed_db, tmp_path):
                     client=FakeMistralClient(), engine=committed_db, say=lambda m: None)
 
 
-def test_unimplemented_default_steps_fail_cleanly(episode, committed_db, tmp_path):
+def test_api_failure_in_a_real_step_is_recorded(episode, committed_db, tmp_path):
+    from andsoforth.llm import MistralError
     from andsoforth.pipeline.steps import default_steps
 
-    with pytest.raises(NotImplementedError, match="step 0"):
+    with pytest.raises(MistralError, match="no OCR response"):
         run_episode(episode, steps=default_steps(), data_dir=tmp_path, config=CONFIG,
                     client=FakeMistralClient(), engine=committed_db, say=lambda m: None)
-    assert _episode(committed_db, episode).status == "failed"
+    ep = _episode(committed_db, episode)
+    assert ep.status == "failed" and ep.error.startswith("step 0 (prepare): MistralError")
 
 
 def test_second_run_of_same_episode_is_refused(episode, committed_db, tmp_path):

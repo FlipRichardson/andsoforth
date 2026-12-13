@@ -85,6 +85,7 @@ The pipeline separates "what is said" (brief, plan) from "how it is said" (dialo
 
 ### Step 0: Preparation
 - Convert the PDF to Markdown with Mistral OCR. The raw OCR response is saved first (`00_source/<n>_ocr.json`), since it is a paid result. Use block types and headings to split it into **main text, appendix and references**. Nothing is deleted.
+- **Split rule:** a references heading (also numbered or bold, e.g. "7 References", "**Bibliography**") starts the references; a heading "Appendix …" or "Supplementary …" starts the appendix; after the references, any new heading starts the appendix (lettered sections like "A Training details"). `00_source/<n>.md` holds the three parts in the order main, appendix, references, separated by `<!-- andsoforth:part … -->` lines, with `<!-- page N -->` markers for locating facts. `00_meta.json` lists the detected headings and their part, so a wrong split is easy to see.
 - **Fallback:** if no appendix or references heading is found, everything stays in the main text and the episode's `review.md` gets a warning.
 - Keep the metadata: title, authors, year, arXiv ID or DOI, link. A small LLM call reads them from the first page(s) of the OCR text; there is no call to arXiv or other services.
 - **Inputs: a local PDF file only** (owner's decision 2026-12-13: papers come from many sources, the owner supplies the PDF). Later, PaperPulse sends its data through the API. The data model allows several sources per episode (a list); the single-source case is built first.
