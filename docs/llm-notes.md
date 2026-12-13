@@ -2,6 +2,36 @@
 
 Findings from real calls. Newest first.
 
+## 2026-12-13: brief and plan on Chinchilla, prompts v2 (after a critical review of v1)
+
+**v1 problems found by reading the outputs against the paper** (not by any check): the abstract's practical consequence (cheaper fine-tuning and inference) was missing; MMLU explained as "57 questions" (it is 57 tasks); a 7.6-point difference called "7.6 %"; the kitchen analogy broke at a superficial point ("data can be reused") instead of the instructive one (compute is 6·N·D, so a bigger model makes every token dearer); a "compound interest" analogy with the wrong mathematics; the plan walked the paper's three approaches one segment each, had a segment with about twelve numbers and one with architecture details, gave toxicity its own segment, repeated the limitations twice, and planned a joke that is false (the model saw Wikipedia 3.4 times, not "each token once").
+
+**What changed:** prompts v2 (see their headers), two hard plan rules in code (at most arc parts + 3 segments, at least 150 words per segment outside the cold open), and `review.md` v2 with computed checks. Rendering v2 of `review.md` on the v1 outputs flagged the number overload (S9: 13 numbers) and an unused key result without any LLM.
+
+**v2 run** (brief 32,042 in / 14,536 out of which 6,633 reasoning, 115 s; plan 11,608 / 17,547 (12,646 reasoning), rejected for 5 light moments instead of 2 to 4, retry 16,570 / 5,601, valid):
+
+| | v1 | v2 |
+|---|---|---|
+| Facts / key results | 73 / 7 | 47 / 10 |
+| Segments | 13 (several about a minute) | 8 |
+| Key results unused in the plan | 1 | 0 |
+| Practical consequence | missing | a fact (F25) and in the one thing to remember |
+| "Why it works" | restates the result | the mechanism: two error terms with similar exponents, compute is their product, so the optimum balances them; plus the schedule detail behind Kaplan's different answer |
+| Prediction | "guess the exponents" | "same compute, a model four times smaller on four times the data: win or lose?" |
+| Limitations | in two segments | in one (S6), toxicity is one sentence |
+| Percentage points | "7.6 %" | "7.6 percentage points" |
+
+**Still wrong or weak in v2:**
+- **Mini example arithmetic is wrong:** "6ND = 600" with N=100, D=1 (N·D = 100) against N=25, D=24 (N·D = 600, six times the budget). Balance still wins with a fair split (N = D = 10: about 393 against 483), but the example as planned does not show it, and exponents like 0.34 cannot be followed by ear. Prompt v2.1: compare like with like, head arithmetic, work it out in the description.
+- **"Won on everything"** (light moment) and "wins uniformly" (S5) take over the abstract's "uniformly"; the paper's own results show losses on 4 of 57 MMLU tasks, 4 BIG-bench tasks and 2 Pile subsets. Prompt v2.1: the brief records the detailed result beside summary words; the plan uses it.
+- **Numbers:** the "about three per segment" rule was ignored in the key idea (S3: 14 numerals, S4: 15, including all six exponents of the three approaches again). S4 still walks approach 1, 2, 3, though now after the mechanism instead of instead of it. Prompt wording alone does not hold this; candidates: a hard rule, or a separate field for the numbers the listener hears.
+- **MMLU is again "57 multiple-choice questions"** despite the new rule. Terms carry no location, so nothing checks them; step 5 must check term explanations against the paper.
+- **Analogies:** better choice (brain size vs years of schooling), but the break is still partly superficial ("biological size limits"). The instructive break (a bigger brain does not make a school year more expensive, but a bigger model makes every token more expensive) was not found.
+- **S6 is tight:** limitations, the disagreement and a side result in 170 words.
+- **Facts in three body segments:** the equal-scaling rule (S3, S4, S7) and 6ND (S2, S3, S4). The check now ignores cold open and wrap-up, which repeat on purpose.
+
+**Lessons:** a prompt rule fixes what the model can see as structure (segment count, where limitations go, what the prediction is) but not precision (arithmetic, exceptions to summary claims, term definitions). Those need checks: in code where possible, otherwise in the fact check (step 5) with explicit instructions for invented arithmetic and term explanations.
+
 ## 2026-12-13: brief and plan on Chinchilla (first try, prompts v1)
 
 - **Brief** (31,732 tokens in, 24,025 out of which 14,208 reasoning, 203 s, valid at the first attempt): 73 facts (asked for "typically twenty to forty"), 7 key results, locations with section and page. Method in four parts is thorough. Weaknesses fair and concrete. It kept the paper's own inconsistency: 67.5 % MMLU in the abstract (F7) and 67.6 % in Table 6 (F47, F48); the fact check must settle on one.

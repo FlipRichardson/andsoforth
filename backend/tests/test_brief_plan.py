@@ -183,7 +183,7 @@ def test_steps_0_to_2(committed_db, episode, tmp_path):  # noqa: F811
                     "| S6 | wrap_up |", "**Sign-off:** Nora", "| key_idea | 788 | 790 |"):
         assert heading in review
     assert review.index("## Checks") < review.index("## Plan") < review.index("## Brief (source 1)")
-    assert "F1 is used in 3 segments (S1, S3, S6)" in review
+    assert "F1 is used in" not in review  # S1, S3, S6: cold open and wrap-up repeat on purpose
     assert "  - F4: Chinchilla reaches 67.5% average accuracy on MMLU." in review  # fact text beside the plan
     assert "Prediction (S2: prediction here)" in review  # questions quote the plan
 
@@ -191,7 +191,10 @@ def test_steps_0_to_2(committed_db, episode, tmp_path):  # noqa: F811
     plan = load_plan(ws.plan)
     plan.segments[3].key_points[0].fact_ids = ["F6"]  # F4, a key result, is no longer used
     plan.segments[2].key_points[0].text = "Gopher: 280B params, 300B tokens, 5.76×10^23 FLOPs, 60.0%; Chinchilla 67.5%"
+    plan.segments[1].key_points[0].fact_ids = ["F1"]
+    plan.segments[4].key_points[0].fact_ids = ["F1"]
     found = plan_checks(ws, plan, briefs)
+    assert "F1 is used in 3 segments between cold open and wrap-up (S2, S3, S5): is it said more than once?" in found
     assert any(c.startswith("Key results not used in any segment: F4 (") for c in found)
     assert any(c.startswith("S3 has 5 numbers") for c in found)
 

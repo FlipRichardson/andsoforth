@@ -88,10 +88,13 @@ def part_words(ws: Workspace, plan: PlanFile) -> list[tuple[str, int, int]]:
 def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list[str]:
     """Findings worth a look; none of them blocks the run."""
     found = []
-    used: dict[str, list[str]] = {}
+    used: dict[str, list[str]] = {}   # fact -> segments, all segments
+    body: dict[str, list[str]] = {}   # the same without cold open and wrap-up, which repeat on purpose
     for seg in plan.segments:
         for fid in sorted({f for kp in seg.key_points for f in kp.fact_ids}):
             used.setdefault(fid, []).append(seg.id)
+            if seg.part not in ("cold_open", "wrap_up"):
+                body.setdefault(fid, []).append(seg.id)
 
     for n, b in briefs.items():
         unused = [fid for fid in b.key_result_ids if fid not in used]
@@ -99,9 +102,10 @@ def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list
             label = f"source {n}: " if len(briefs) > 1 else ""
             found.append(f"Key results not used in any segment: {label}"
                          + "; ".join(f"{fid} ({b.fact(fid).statement})" for fid in unused))
-    for fid, segs in sorted(used.items(), key=lambda kv: int(kv[0][1:]) if kv[0][1:].isdigit() else 0):
+    for fid, segs in sorted(body.items(), key=lambda kv: int(kv[0][1:]) if kv[0][1:].isdigit() else 0):
         if len(segs) >= MAX_FACT_SEGMENTS:
-            found.append(f"{fid} is used in {len(segs)} segments ({', '.join(segs)}): is it said more than once?")
+            found.append(f"{fid} is used in {len(segs)} segments between cold open and wrap-up "
+                         f"({', '.join(segs)}): is it said more than once?")
     for seg in plan.segments:
         numbers = {m.group().replace(" ", "") for kp in seg.key_points for m in NUMBER.finditer(kp.text)}
         if len(numbers) > MAX_NUMBERS:

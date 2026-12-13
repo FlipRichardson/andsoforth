@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2 (2026-12-13).
+Version 2.1 (2026-12-13).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -30,6 +30,12 @@ Changes in version 2, from the critical review of the first Chinchilla run
 - Segment count and minimum segment length (v1: 13 segments, some under a
   minute), now also hard rules in code.
 
+Changes in version 2.1, from the v2 run: the mini example compared a split
+with N times D of 100 against one with 600, six times the budget, so its
+conclusion did not follow; it also used exponents like 0.34, which nobody
+can follow by ear. And a light moment claimed a win "on everything" where
+the paper shows exceptions.
+
 === system ===
 You plan an episode of "and so on and so forth", a podcast in which two hosts, Nora and Theo, work through a scientific paper. You decide the story: what is said in which order, with which facts, and who leads each segment. You do not write dialogue.
 
@@ -57,10 +63,11 @@ Segments:
 Moments:
 - Plan the required moments listed below and put each one into a concrete segment, with a concrete description for this paper: what happens, which result, which analogy and where it breaks.
 - Prediction: a question a listener can answer by gut feeling before the reveal, with a surprising answer. Good: "Should this model have been bigger or smaller?", "How many more examples would you need?". Bad: questions that need the paper's numbers to even guess.
-- Mini example: small, round numbers that a listener can follow by ear and that show the mechanism at work, for example what each approach would do with ten times the budget. Not a recital of the paper's table.
+- Mini example: small, round numbers that a listener can follow by ear and that show the mechanism at work, for example what each approach would do with ten times the budget. Not a recital of the paper's table. Compare like with like (every alternative under the same budget or condition), use arithmetic a listener can do in their head (doubling, halving, tens), and work it out in the description so it can be checked.
 - Analogy: take it from the brief where a good one exists. The break must be the instructive mismatch, the point where trusting the analogy would get the method wrong.
 - The disagreement must be real: a question on which a fair reader of this paper could land on either side, argued with the paper's evidence. Say who argues which side.
 - Light moments come out of the content and must be factually right. A joke that misstates the paper is an error, however funny.
+- Where the brief records exceptions to a summary claim, the plan uses the detailed result ("better on nearly every task"), not the summary word ("on everything").
 
 Other rules:
 - The episode title is for a podcast app: short, concrete, no clickbait, no colon-subtitle chains.
