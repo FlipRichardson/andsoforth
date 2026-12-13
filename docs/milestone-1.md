@@ -1,0 +1,45 @@
+# Milestone 1: skeleton and script (steps 0 to 5)
+
+Goal and acceptance (SPEC 10): three real papers (Chinchilla, BatchNorm, a third one from the owner) produce scripts that the owner reads and rates **before** any audio is made.
+
+Plan approved by the owner on 2026-12-13. One commit per step; never push without asking.
+
+## Steps
+
+| Step | Content | Status |
+|---|---|---|
+| 1.0 | Initial commit of spec, renderer, docs | done (`bba66fb`) |
+| 1.1 | Skeleton: `backend/` package, settings, `doctor`, db-only `docker-compose.yml`, `.gitattributes` | done (`25d01f6`) |
+| 1.2 | Database: models, Alembic `0001`, `migrate`, constraint tests | done (`92ffc82`) |
+| 1.3 | Configuration: show, cast, profiles, pipeline, channels, validation | done (`9af6ef8`) |
+| 1.4 | Mistral client, structured output, call log, fake client | done (`4a7f68f`, `711bb07`) |
+| 1.5 | Runner (resume, `--from-step`, `--to-step`), `run`/`resume`/`status`, migration `0002` | done (`686611e`); PDF only (`73fef6b`) |
+| 1.6 | Step 0: OCR, split into main text/appendix/references, metadata via LLM | next |
+| 1.7 | Steps 1 and 2: brief and plan (prompts, schemas, sign-off rule) | open |
+| 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | open |
+| 1.9 | Code checks (SPEC 5), plus em dashes | open |
+| 1.10 | Steps 4 and 5: editor, fact check with corrections | open |
+| 1.11 | `review.md` per episode with listening/reading questions | open |
+| 1.12 | Real runs: Chinchilla, BatchNorm, third paper; report tokens and OCR pages | open |
+
+## Waiting for the owner
+
+- PDFs in `data/inbox/ml/` (Chinchilla, BatchNorm, third paper) and approval for the first OCR run (about $0.15 for Chinchilla).
+- Review of config proposals (see `config/README.md`, section "Waiting for the owner's review").
+- Channel for the third paper if it is not about machine learning.
+- Pin a dated Mistral Large model ID? The API only reports `mistral-large-latest` (see `docs/llm-notes.md`).
+
+## Spend so far (session 2026-12-13)
+
+| What | Amount |
+|---|---|
+| LLM calls | 1 (schema probe: 488 tokens in, 1,697 out) |
+| OCR pages | 0 |
+| TTS characters | 0 |
+| Episodes | 0 |
+
+## Environment notes
+
+- Python 3.12 venv in `.venv/`; `py` starts 3.13, so do not use it.
+- Docker Engine in WSL Ubuntu; container `andsoforth-db-1`, volume `andsoforth_db-data`, test database `andsoforth_test`.
+- Dev database is at migration `0002`.

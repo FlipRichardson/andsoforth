@@ -228,3 +228,7 @@ Each milestone ends with an acceptance check by the owner.
 - Confirm the official price of Voxtral TTS 3.
 - Whether Apple Podcasts really fetches the feed through Tailscale will be tested with the iPhone.
 - Several sources per episode and the "radio" (a showrunner across several episodes) are planned in the data model but built later.
+- Pin a dated Mistral Large model ID instead of `mistral-large-latest`? The API does not report the resolved version (`docs/llm-notes.md`).
+- Mistral Large seems to bill hidden reasoning tokens as completion tokens (about 7× the visible answer in the first probe). Check on the first real run; it affects the LLM cost per episode in section 2.
+- Owner review of the config proposals: extra banned phrases, Nora's pet phrase, inferred card fields, arc shares of `briefing`, `deep_dive`, `debate` (`config/README.md`).
+- Channel for papers outside machine learning (only `ml` exists so far).

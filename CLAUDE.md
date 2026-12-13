@@ -27,24 +27,30 @@ Everything is in **English**: code, identifiers, comments, commit messages, prom
 ## Technology
 
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Alembic **from the very first table** (no `init_db.py` shortcut), httpx, Pydantic for every LLM output.
-- **Database:** PostgreSQL 16, **also locally** via `docker compose up db`. No SQLite (it does not enforce foreign keys by default; in PaperPulse this caused a bug that only showed up on the Pi).
+- **Database:** PostgreSQL 16, **also locally** via `wsl docker compose up -d db` (Docker Engine runs inside WSL Ubuntu, no Docker Desktop). No SQLite (it does not enforce foreign keys by default; in PaperPulse this caused a bug that only showed up on the Pi).
 - **Frontend (milestone 4):** React 19, Vite, Tailwind CSS v4, JavaScript without TypeScript. **One file per component**, not everything in `App.jsx`.
 - **Renderer:** `renderer/` is finished and tested (see `docs/tuning-log.md`). Standard library only. Do not rewrite it, only integrate it; changes to the sound only after asking and with a listening test.
 - **Audio:** ffmpeg for MP3 export, ID3 chapters and true peak.
 - **Tests:** pytest for the backend, Playwright for the UI.
 - **Ports on the Pi:** `127.0.0.1:80` and Tailscale `8443` belong to PaperPulse. We use `127.0.0.1:8081` and `tailscale serve --https=8444`, configurable via `.env`.
-- **Development machine:** Windows (PowerShell, Python via `py`). The Pi runs Linux (arm64): Docker images must build for `linux/arm64`.
+- **Development machine:** Windows (PowerShell). Use the project venv: `.venv\Scripts\python.exe` (Python 3.12). **Not `py`**: it starts Python 3.13. Git Bash has no `python` on its PATH. Docker only via `wsl docker ...`. The Pi runs Linux (arm64): Docker images must build for `linux/arm64`.
+- **Progress:** the current milestone's plan and status are in `docs/milestone-<n>.md`. Read it at the start of a session and keep it up to date after each step.
 
 ## Structure
 
 ```
-backend/andsoforth/     Python package: api/, pipeline/ (one module per step), prompts/, models/, worker.py
+backend/andsoforth/     Python package: cli.py, config.py, settings.py, db.py, episodes.py,
+                        llm/ (Mistral client, structured output, call log, fake),
+                        pipeline/ (runner, workspace, one module per step), prompts/, models/,
+                        later api/ and worker.py
 backend/alembic/        migrations
 backend/tests/
 renderer/               Voxtral renderer (taken over from the tuning work)
 frontend/               from milestone 4
-config/                 show.yaml, cast.yaml, profiles.yaml, channels/*.yaml
-docs/                   tuning-log.md, voxtral-handover.md, further findings
+config/                 show.yaml, cast.yaml, profiles.yaml, pipeline.yaml, channels/*.yaml
+docker/                 files for the containers (db init script)
+docs/                   milestone-<n>.md (plan and progress), llm-notes.md, tuning-log.md,
+                        voxtral-handover.md, further findings
 examples/               example scripts in the renderer format
 data/                   local or Docker volume only, never in Git
 ```
