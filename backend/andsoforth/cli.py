@@ -1,6 +1,6 @@
 """Command line: `python -m andsoforth <command>`.
 
-    run <pdf|arxiv> [--channel ml] [--profile standard] [--note ...]
+    run <pdf> [--channel ml] [--profile standard] [--note ...]
     resume <id> [--from-step N] [--to-step N]
     status [<id>]
     doctor     checks the setup without spending money; never prints the key
@@ -130,7 +130,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 2
     try:
         episode_id = create_episode(
-            args.source, config=get_config(), engine=get_engine(),
+            args.pdf, config=get_config(), engine=get_engine(),
             data_dir=get_settings().resolved_data_dir(), channel=args.channel, profile=args.profile,
             note=args.note, note_file=args.note_file, listener=args.listener, banter=args.banter,
             cold_open=False if args.no_cold_open else None, minutes=args.minutes,
@@ -214,8 +214,8 @@ def build_parser() -> argparse.ArgumentParser:
     migrate = sub.add_parser("migrate", help="upgrade the database to the latest migration")
     migrate.set_defaults(func=cmd_migrate)
 
-    run = sub.add_parser("run", help="create an episode from a PDF or arXiv link and run the pipeline")
-    run.add_argument("source", help="PDF path, arXiv URL, arXiv:ID or bare arXiv ID")
+    run = sub.add_parser("run", help="create an episode from a PDF and run the pipeline")
+    run.add_argument("pdf", help="path to the PDF")
     run.add_argument("--channel", help="channel slug (default: the only channel)")
     run.add_argument("--profile", help="episode profile (default: the channel's)")
     run.add_argument("--note", help="director's note, e.g. 'focus on the method'")

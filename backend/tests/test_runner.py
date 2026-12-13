@@ -37,8 +37,9 @@ class Dummy:
 
 @pytest.fixture
 def episode(committed_db, tmp_path):
-    eid = create_episode("2203.15556", config=CONFIG, engine=committed_db, data_dir=tmp_path)
-    return eid
+    pdf = tmp_path / "paper.pdf"
+    pdf.write_bytes(b"%PDF-1.7")
+    return create_episode(pdf, config=CONFIG, engine=committed_db, data_dir=tmp_path)
 
 
 def _run(eid, dummy, data_dir, engine, **kw):

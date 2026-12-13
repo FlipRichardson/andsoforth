@@ -86,8 +86,8 @@ The pipeline separates "what is said" (brief, plan) from "how it is said" (dialo
 ### Step 0: Preparation
 - Convert the PDF to Markdown with Mistral OCR. The raw OCR response is saved first (`00_source/<n>_ocr.json`), since it is a paid result. Use block types and headings to split it into **main text, appendix and references**. Nothing is deleted.
 - **Fallback:** if no appendix or references heading is found, everything stays in the main text and the episode's `review.md` gets a warning.
-- Keep the metadata: title, authors, year, arXiv ID or DOI, link. If an arXiv ID is known (link or text), the metadata comes from the arXiv API (free); otherwise a small LLM call reads it from the first page.
-- Inputs: a PDF file, an arXiv link, later data from PaperPulse. The data model allows several sources per episode (a list); the single-source case is built first.
+- Keep the metadata: title, authors, year, arXiv ID or DOI, link. A small LLM call reads them from the first page(s) of the OCR text; there is no call to arXiv or other services.
+- **Inputs: a local PDF file only** (owner's decision 2026-12-13: papers come from many sources, the owner supplies the PDF). Later, PaperPulse sends its data through the API. The data model allows several sources per episode (a list); the single-source case is built first.
 - Very long documents: treat each chapter as its own "source".
 
 ### Step 1: Brief (temperature 0.2)
@@ -193,7 +193,7 @@ Two regular hosts: competent, likeable, dry-witted. No fixed roles: both explain
 
 ## 8. Web app (after the core)
 
-- Upload papers (PDF or arXiv link), choose channel, format, cast and director's note, see the status of each episode (step, errors, cost), listen in the browser with chapters, transcript and show notes, view and edit the show memory, restart failed episodes from a given step.
+- Upload papers (PDF), choose channel, format, cast and director's note, see the status of each episode (step, errors, cost), listen in the browser with chapters, transcript and show notes, view and edit the show memory, restart failed episodes from a given step.
 - Listening on the go happens in the podcast app (AntennaPod on Android, later Apple Podcasts on iPhone), not in the browser.
 
 ## 9. Data model (first draft)
@@ -202,7 +202,7 @@ Two regular hosts: competent, likeable, dry-witted. No fixed roles: both explain
 |---|---|
 | `channels` | slug, name, color, default_profile, feed_title |
 | `episodes` | id, channel_id, number, title, status, current_step, profile, cast, banter, cold_open, director_note, signoff_by, duration_s, cost_chars, created_at, finished_at, published_at, error |
-| `sources` | id, episode_id, position (the `<n>` in `00_source/<n>.md`), kind (pdf, arxiv, text), title, authors (JSON list), year, url, doi, arxiv_id, path |
+| `sources` | id, episode_id, position (the `<n>` in `00_source/<n>.md`), kind (pdf, arxiv, text; only `pdf` is used for now), title, authors (JSON list), year, url, doi, arxiv_id (if found in the text), path |
 | `jobs` | id, episode_id, start_step, state (queued, running, done, failed), attempts, locked_at, log, created_at |
 | `archive` | episode_id, topics, keywords, summary, embedding (milestone 5, with the `vector` extension) |
 
@@ -216,7 +216,7 @@ Files stay in the file system (`data/episodes/<id>/`); the database holds status
 
 Each milestone ends with an acceptance check by the owner.
 
-1. **Skeleton and script (steps 0 to 5):** repo structure, configuration, Postgres with Alembic, Mistral client with a mock for tests, CLI `python -m andsoforth run <pdf|arxiv-url> --channel <channel> --profile standard`, plus `resume <id> [--from-step N]` and `status`. Per episode a `review.md` for reading: metadata, the one thing to remember, plan overview, final script, fact-check report, remaining check findings and warnings, length and tokens. Only the duo cast; no archive and no "related past episodes" yet. *Acceptance:* three real papers (Chinchilla, BatchNorm and a third one from the owner) produce scripts that the owner reads and rates **before** any audio is made.
+1. **Skeleton and script (steps 0 to 5):** repo structure, configuration, Postgres with Alembic, Mistral client with a mock for tests, CLI `python -m andsoforth run <pdf> --channel <channel> --profile standard`, plus `resume <id> [--from-step N]` and `status`. Per episode a `review.md` for reading: metadata, the one thing to remember, plan overview, final script, fact-check report, remaining check findings and warnings, length and tokens. Only the duo cast; no archive and no "related past episodes" yet. *Acceptance:* three real papers (Chinchilla, BatchNorm and a third one from the owner) produce scripts that the owner reads and rates **before** any audio is made.
 2. **Performance version and sound (steps 6 and 7 without the feed):** performance prompt, renderer integration, MP3, chapters, transcript, show notes. *Acceptance:* one complete, listenable episode.
 3. **Automation on the Pi:** Docker Compose, worker with the `jobs` table, inbox, feeds, nginx, Tailscale port. *Acceptance:* drop a PDF into the inbox; later the episode shows up in AntennaPod.
 4. **Web app.** *Acceptance:* upload, status, player, restart from a step.

@@ -58,13 +58,13 @@ def test_run_refuses_without_key(dummy, monkeypatch, capsys):
     from andsoforth.settings import get_settings
 
     get_settings.cache_clear()
-    assert cli.main(["run", "2203.15556"]) == 2
+    assert cli.main(["run", "paper.pdf"]) == 2
     assert "MISTRAL_API_KEY is not set" in capsys.readouterr().out
 
 
-def test_run_rejects_bad_source(dummy, capsys):
-    assert cli.main(["run", "not-a-paper"]) == 2
-    assert "not a PDF file or arXiv" in capsys.readouterr().out
+def test_run_rejects_non_pdf(dummy, capsys):
+    assert cli.main(["run", "https://arxiv.org/abs/2203.15556"]) == 2
+    assert "not a PDF file" in capsys.readouterr().out
 
 
 def test_step_range_is_checked(dummy, capsys):
