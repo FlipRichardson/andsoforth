@@ -150,6 +150,14 @@ def test_steps_0_to_2(committed_db, episode, tmp_path):  # noqa: F811
     assert "callback to an earlier episode" not in plan_prompt  # no show memory yet
     assert "NORA:" in plan_prompt and "Compared to what?" in plan_prompt  # character cards
 
+    from andsoforth.pipeline.review import write_review
+
+    write_review(ws)
+    review = ws.review.read_text(encoding="utf-8")
+    for heading in ("## Questions for the owner", "## Brief (source 1)", "### Method", "## Plan",
+                    "| S6 | wrap_up |", "**Sign-off:** Nora"):
+        assert heading in review
+
     saved = load_plan(ws.plan)
     assert saved.signoff_by == "nora" and saved.target_words == 2250 and saved.warnings == []
     with session_scope(committed_db) as s:

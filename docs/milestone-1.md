@@ -33,7 +33,7 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 | What | Amount |
 |---|---|
-| LLM calls | 3 (schema probe 488 in / 1,697 out; Chinchilla metadata 2 × 2,529 in / 1,794 and 2,746 out) |
+| LLM calls | 5 (schema probe 488 in / 1,697 out; Chinchilla metadata 2 × 2,529 in / 1,794 and 2,746 out; Chinchilla brief 31,732 in / 24,025 out; Chinchilla plan 13,032 in / 12,150 out) |
 | OCR pages | 36 (Chinchilla, about $0.14) |
 | TTS characters | 0 |
 | Episodes | 0 |
@@ -43,4 +43,4 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 - Python 3.12 venv in `.venv/`; `py` starts 3.13, so do not use it.
 - Docker Engine in WSL Ubuntu; container `andsoforth-db-1`, volume `andsoforth_db-data`, test database `andsoforth_test`.
 - Dev database is at migration `0002`.
-- Episode `20261213-chinchilla-6d62` is done through step 0 (status `stopped`); continue it with `resume` once steps 1 and 2 exist.
+- Episode `20261213-chinchilla-6d62` is done through step 2 (status `stopped`); its `review.md` shows brief and plan. Waiting for the owner's verdict on the plan before step 3 is built against it.

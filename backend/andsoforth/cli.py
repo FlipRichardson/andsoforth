@@ -109,14 +109,37 @@ def _run(episode_id: str, from_step: int | None, to_step: int) -> int:
         print(f"error: {exc}")
         return 3
     except KeyboardInterrupt:
+        _write_review(episode_id)
         print(f"\ninterrupted. Continue with: python -m andsoforth resume {episode_id}")
         return 130
     except Exception as exc:  # noqa: BLE001 - recorded in the DB and error.log by the runner
+        _write_review(episode_id)
         print(f"failed: {type(exc).__name__}: {exc}")
         print(f"details in data/episodes/{episode_id}/error.log")
         print(f"continue with: python -m andsoforth resume {episode_id}")
         return 1
+    _write_review(episode_id)
     print(f"episode {episode_id}: done through step {to_step}")
+    return 0
+
+
+def _write_review(episode_id: str) -> None:
+    """review.md from whatever exists; a broken review never fails a run."""
+    from .pipeline.review import write_review
+    from .pipeline.workspace import Workspace
+
+    ws = Workspace(get_settings().resolved_data_dir(), episode_id)
+    if not ws.settings_file.exists():
+        return
+    try:
+        write_review(ws)
+        print(f"review: {ws.review}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"warning: review.md could not be written ({type(exc).__name__}: {exc})")
+
+
+def cmd_review(args: argparse.Namespace) -> int:
+    _write_review(args.episode_id)
     return 0
 
 
@@ -232,6 +255,10 @@ def build_parser() -> argparse.ArgumentParser:
     resume.add_argument("--from-step", type=_step, help="delete this step's outputs and later ones, then rerun")
     resume.add_argument("--to-step", type=_step, default=5)
     resume.set_defaults(func=cmd_resume)
+
+    review = sub.add_parser("review", help="write review.md for an episode from its current outputs")
+    review.add_argument("episode_id")
+    review.set_defaults(func=cmd_review)
 
     status = sub.add_parser("status", help="list episodes, or show one in detail")
     status.add_argument("episode_id", nargs="?")

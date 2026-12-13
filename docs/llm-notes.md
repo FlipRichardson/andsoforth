@@ -2,6 +2,13 @@
 
 Findings from real calls. Newest first.
 
+## 2026-12-13: brief and plan on Chinchilla (first try, prompts v1)
+
+- **Brief** (31,732 tokens in, 24,025 out of which 14,208 reasoning, 203 s, valid at the first attempt): 73 facts (asked for "typically twenty to forty"), 7 key results, locations with section and page. Method in four parts is thorough. Weaknesses fair and concrete. It kept the paper's own inconsistency: 67.5 % MMLU in the abstract (F7) and 67.6 % in Table 6 (F47, F48); the fact check must settle on one.
+- **Plan** (13,032 in, 12,150 out of which 7,454 reasoning, 90 s, valid at the first attempt): budgets per arc part match the profile almost exactly (total 2,253 for 2,250). The disagreement is strong and evidence-based.
+- **Plan weaknesses:** 13 segments for 15 minutes (several of about one minute, one of 100 words): too many chapters and dialogue calls. The prediction moment ("guess the exponents") is too technical to grab a listener. The "mini example" is a head-to-head comparison, not a worked example with small numbers.
+- **Duration:** a single big call takes minutes; step 3 with one call per segment will take longer.
+
 ## 2026-12-13: step 0 on Chinchilla (OCR 36 pages, 2 metadata calls)
 
 - **OCR** (`mistral-ocr-latest`, 6.0 MB PDF, 36 pages billed): clean Markdown. Headings numbered ("3.2. Approach 2: IsoFLOP profiles"), 286 table rows as Markdown tables, formulas as LaTeX (inline `\( … \)`, display formulas on their own lines, no `$`), figures as `![img-0.jpeg](img-0.jpeg)` placeholders followed by their caption. Small noise on page 1 (the logo letter "D"). No "Abstract" heading.
