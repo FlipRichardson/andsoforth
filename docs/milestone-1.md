@@ -17,7 +17,7 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 | 1.6 | Step 0: OCR, split into main text/appendix/references, metadata via LLM; prompt loader | done (`f76ab9e`); real run on Chinchilla OK after a DOI fix |
 | 1.7 | Steps 1 and 2: brief and plan (prompts, schemas, sign-off rule) | done (`79f28ef`, `6d8b1ea`); v2 after the critical review of the first real run: prompts, segment rules, `review.md` checks |
 | 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | built and tested with the fake; real run waits for the owner's OK |
-| 1.9 | Code checks (SPEC 5), plus em dashes | open |
+| 1.9 | Code checks (SPEC 5), plus em dashes | done: `pipeline/checks.py`, shown in `review.md`; thresholds to be tuned on real scripts |
 | 1.10 | Steps 4 and 5: editor, fact check with corrections | open |
 | 1.11 | `review.md` per episode with listening/reading questions | brief and plan done (v2: checks, quoted questions, fact texts beside the plan); script part open |
 | 1.12 | Real runs: Chinchilla, BatchNorm, third paper; report tokens and OCR pages | open |

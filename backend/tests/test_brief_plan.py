@@ -179,10 +179,10 @@ def test_steps_0_to_2(committed_db, episode, tmp_path):  # noqa: F811
 
     write_review(ws)
     review = ws.review.read_text(encoding="utf-8")
-    for heading in ("## Checks", "## Questions for the owner", "## Brief (source 1)", "### Method", "## Plan",
+    for heading in ("## Plan checks", "## Questions for the owner", "## Brief (source 1)", "### Method", "## Plan",
                     "| S6 | wrap_up |", "**Sign-off:** Nora", "| key_idea | 788 | 790 |"):
         assert heading in review
-    assert review.index("## Checks") < review.index("## Plan") < review.index("## Brief (source 1)")
+    assert review.index("## Plan checks") < review.index("## Plan\n") < review.index("## Brief (source 1)")
     assert "F1 is used in" not in review  # S1, S3, S6: cold open and wrap-up repeat on purpose
     assert "  - F4: Chinchilla reaches 67.5% average accuracy on MMLU." in review  # fact text beside the plan
     assert "Prediction (S2: prediction here)" in review  # questions quote the plan

@@ -1,0 +1,169 @@
+"""Code checks on a script (SPEC 5), without an LLM.
+
+Run on the dialogue (step 3), the edited script (step 4) and the final
+script (step 5). They never block: the findings go to the editor as input
+and the remaining ones into review.md.
+
+Turns are addressed as "S3.4": segment S3, fourth turn.
+"""
+import re
+from collections.abc import Sequence
+
+from pydantic import BaseModel
+
+from ..config import Config
+from .dialogue import SegmentText, ends_with_catchphrase
+
+# Talk share: the lead carries about 55 to 65 % of a segment (checked with a
+# margin, short segments are noisy); over the episode each host 50 +- 10 %.
+LEAD_SHARE = (0.5, 0.7)
+EPISODE_SHARE = (0.4, 0.6)
+LEAD_SHARE_MIN_WORDS = 150   # below this, a segment's share says little (cold open)
+# Numbers by ear (from the plan review): at most two per turn, and about two
+# per hundred words in a segment.
+MAX_NUMBERS_PER_TURN = 2
+MAX_NUMBERS_PER_100_WORDS = 2.0
+
+VOXTRAL_TAG = re.compile(r"\[(?:emotion|pace)=[a-z_]+\]|\[(?:uh|um|sigh|breath|laugh)\]")
+BRACKETS = re.compile(r"[()\[\]{}]")
+MARKDOWN = re.compile(r"\*\*|__|`|^#|^\s*[-*] |\*[^*\s][^*]*\*")
+EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️]")
+STAGE = re.compile(
+    r"\b(?:she|he|they|nora|theo)\s+(?:says?|said|laughs?|laughed|sighs?|sighed|smiles?|smiled|pauses?|paused|"
+    r"whispers?|whispered|chuckles?|chuckled|grins?|grinned)\b"
+    r"|\*[a-z ]+\*",
+    re.IGNORECASE,
+)
+ELLIPSIS = re.compile(r"\.\.\.|…")
+DASH = re.compile(r"[—–]")
+ONE_WORD_START = re.compile(r"^\W*[A-Za-z'-]+\.(?:\s|$)")
+DIGITS = re.compile(r"\d")
+
+_UNITS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+          "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety").split()
+_SCALES = ["hundred", "thousand", "million", "billion", "trillion", "point", "percent", "half", "quarter"]
+_NUMBER_WORD = "|".join(sorted(_UNITS + _SCALES, key=len, reverse=True))
+# a run of number words ("two hundred eighty billion", "sixty-seven point six percent") or digits
+NUMBER = re.compile(
+    rf"\b(?:(?:{_NUMBER_WORD})(?:[\s-]+(?:and\s+)?(?:{_NUMBER_WORD}))*)\b|\d+(?:[.,]\d+)*%?",
+    re.IGNORECASE,
+)
+_NOT_A_NUMBER = {"one", "half", "quarter", "point", "zero"}  # "the one thing", "point out", ...
+
+
+class Finding(BaseModel):
+    rule: str
+    where: str          # "S3.4", "S3" or "episode"
+    message: str
+
+
+def numbers_in(text: str) -> list[str]:
+    """Spoken numbers in a text, one entry per number ("two hundred eighty billion" is one)."""
+    found = [m.group().strip() for m in NUMBER.finditer(text)]
+    return [n for n in found if n.lower() not in _NOT_A_NUMBER]
+
+
+def _phrase_re(phrase: str) -> re.Pattern:
+    words = [re.escape(w) for w in re.findall(r"[a-z0-9']+", phrase.lower())]
+    return re.compile(r"\b" + r"\W+".join(words) + r"\b", re.IGNORECASE)
+
+
+def _snippet(text: str, n: int = 60) -> str:
+    return text if len(text) <= n else text[: n - 3] + "..."
+
+
+def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) -> list[Finding]:
+    show = config.show
+    hosts = set(show.hosts)
+    names = {k: config.cast.characters[k].name for k in show.hosts}
+    banned = [(p, _phrase_re(p)) for p in show.banned_phrases]
+    pet = [(k, p, _phrase_re(p)) for k in show.hosts for p in config.cast.characters[k].pet_phrases]
+    catch = _phrase_re(show.catchphrase)
+    out: list[Finding] = []
+
+    def add(rule: str, where: str, message: str) -> None:
+        out.append(Finding(rule=rule, where=where, message=message))
+
+    all_turns = [(f"{s.id}.{i}", s, t) for s in segments for i, t in enumerate(s.turns, 1)]
+    for where, _seg, t in all_turns:
+        text = t.text
+        if t.speaker not in hosts:
+            add("speaker", where, f"unknown speaker {t.speaker!r}")
+        words = len(text.split())
+        if words > show.max_turn_words:
+            add("turn_length", where, f"{words} words (at most about {show.max_turn_words})")
+        plain = VOXTRAL_TAG.sub("", text)
+        if STAGE.search(plain):
+            add("stage_direction", where, f"looks like a stage direction: {_snippet(STAGE.search(plain).group())!r}")
+        if BRACKETS.search(plain):
+            add("brackets", where, "brackets (only Voxtral tags are allowed)")
+        if MARKDOWN.search(plain):
+            add("markdown", where, "Markdown formatting")
+        if EMOJI.search(text):
+            add("emoji", where, "emoji")
+        if ELLIPSIS.search(text):
+            add("ellipsis", where, "ellipsis (use a comma to hesitate)")
+        if DASH.search(text):
+            add("dash", where, "em or en dash (spoken text: use a comma or a full stop)")
+        if ONE_WORD_START.match(plain):
+            add("one_word_start", where, f"starts with a one-word sentence: {ONE_WORD_START.match(plain).group().strip()!r}"
+                                         " (Voxtral pauses about two seconds; use a comma)")
+        if DIGITS.search(text):
+            add("digits", where, "digits (spell numbers out)")
+        for phrase, rx in banned:
+            if rx.search(text):
+                add("banned_phrase", where, f"banned phrase {phrase!r}")
+        nums = numbers_in(text)
+        if len(nums) > MAX_NUMBERS_PER_TURN:
+            add("numbers_per_turn", where, f"{len(nums)} numbers in one turn ({'; '.join(nums)}): "
+                                           f"let each one land")
+
+    # pet phrases: at most once per episode, and only by their owner
+    for owner, phrase, rx in pet:
+        uses = [(w, t) for w, _s, t in all_turns if rx.search(t.text)]
+        if len(uses) > 1:
+            add("pet_phrase", "episode", f"{phrase!r} {len(uses)} times ({', '.join(w for w, _ in uses)}); at most once")
+        for w, t in uses:
+            if t.speaker != owner:
+                add("pet_phrase", w, f"{phrase!r} is {names[owner]}'s phrase, said by {names.get(t.speaker, t.speaker)}")
+
+    # sign-off: exactly once, in the last turn, by the sign-off host
+    uses = [w for w, _s, t in all_turns if catch.search(t.text)]
+    if all_turns:
+        last_where, _s, last = all_turns[-1]
+        if last.speaker != signoff or not ends_with_catchphrase(last.text, show.catchphrase):
+            add("sign_off", last_where, f"the last turn must be {names.get(signoff, signoff)}'s and end with "
+                                        f"{show.catchphrase!r}")
+        extra = [w for w in uses if w != last_where]
+        if extra:
+            add("sign_off", "episode", f"the catchphrase also appears in {', '.join(extra)}; only in the last turn")
+
+    # talk share and number density per segment, talk share per episode
+    totals = dict.fromkeys(hosts, 0)
+    for s in segments:
+        words = {h: 0 for h in hosts}
+        for t in s.turns:
+            if t.speaker in words:
+                words[t.speaker] += len(t.text.split())
+        seg_total = sum(words.values())
+        for h in hosts:
+            totals[h] += words[h]
+        if seg_total >= LEAD_SHARE_MIN_WORDS and s.part != "cold_open":
+            share = words.get(s.lead, 0) / seg_total
+            if not LEAD_SHARE[0] <= share <= LEAD_SHARE[1]:
+                add("talk_share", s.id, f"{names[s.lead]} leads but speaks {share:.0%} of the words "
+                                        f"(about 55 to 65 %)")
+        nums = [n for t in s.turns for n in numbers_in(t.text)]
+        if seg_total and len(nums) > MAX_NUMBERS_PER_100_WORDS * seg_total / 100:
+            add("numbers", s.id, f"{len(nums)} numbers in {seg_total} words; by ear, about "
+                                 f"{MAX_NUMBERS_PER_100_WORDS:g} per hundred words")
+    grand = sum(totals.values())
+    if grand:
+        for h in sorted(hosts):
+            share = totals[h] / grand
+            if not EPISODE_SHARE[0] <= share <= EPISODE_SHARE[1]:
+                add("talk_share", "episode", f"{names[h]} speaks {share:.0%} of the episode (50 % +- 10)")
+    return out
+
+
+__all__ = ["Finding", "check_script", "numbers_in"]

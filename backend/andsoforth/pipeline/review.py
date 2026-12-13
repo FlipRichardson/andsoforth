@@ -10,7 +10,9 @@ in the plan, and asked generic questions.
 """
 import re
 
+from ..config import get_config
 from .brief import Brief, Fact, load_brief
+from .checks import check_script
 from .dialogue import load_dialogue
 from .plan import MOMENTS, PlanFile, load_plan
 from .runner import load_settings
@@ -128,7 +130,7 @@ def _checks(ws: Workspace) -> list[str]:
         return []
     plan = load_plan(ws.plan)
     found = plan_checks(ws, plan, _briefs(ws))
-    out = ["## Checks", "", "*Computed from the plan and the brief, without an LLM.*", ""]
+    out = ["## Plan checks", "", "*Computed from the plan and the brief, without an LLM.*", ""]
     out += [f"- {c}" for c in found] if found else ["- Nothing found."]
     return out + [""]
 
@@ -176,6 +178,23 @@ def _questions(ws: Workspace) -> list[str]:
 
 
 # --- script, plan and brief ---
+
+def _script_checks(ws: Workspace) -> list[str]:
+    """The code checks (SPEC 5) on the dialogue, grouped by rule."""
+    d = load_dialogue(ws.dialogue)
+    found = check_script(d.segments, get_config(), signoff=load_plan(ws.plan).signoff_by)
+    out = ["## Script checks", "", f"*Code checks on the dialogue (SPEC 5), without an LLM. Turns are addressed "
+                                   f"as S3.4 (segment S3, fourth turn). The editor (step 4) gets these as input.*", ""]
+    if not found:
+        return out + ["- Nothing found.", ""]
+    by_rule: dict[str, list[str]] = {}
+    for f in found:
+        by_rule.setdefault(f.rule, []).append(f"{f.where}: {f.message}")
+    for rule, items in by_rule.items():
+        out.append(f"- **{rule}** ({len(items)}): " + "; ".join(items[:12])
+                   + (f"; and {len(items) - 12} more" if len(items) > 12 else ""))
+    return out + [""]
+
 
 def _script(ws: Workspace) -> list[str]:
     d = load_dialogue(ws.dialogue)
@@ -257,7 +276,10 @@ def _brief(n: int, b: Brief) -> list[str]:
 
 def write_review(ws: Workspace) -> None:
     briefs = _briefs(ws)
-    lines = _header(ws) + _warnings(ws) + _checks(ws) + _questions(ws)
+    lines = _header(ws) + _warnings(ws)
+    if ws.dialogue.exists():
+        lines += _script_checks(ws)
+    lines += _checks(ws) + _questions(ws)
     if ws.dialogue.exists():
         lines += _script(ws)
     if ws.plan.exists():

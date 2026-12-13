@@ -1,0 +1,78 @@
+"""Code checks on a script (SPEC 5)."""
+from andsoforth.config import load_config
+from andsoforth.pipeline.checks import check_script, numbers_in
+from andsoforth.pipeline.dialogue import SegmentText, Turn
+from andsoforth.settings import REPO_ROOT
+
+CONFIG = load_config(REPO_ROOT / "config")
+FILL = " ".join(["word"] * 25)
+
+
+def seg(id_, part, lead, turns):
+    ts = [Turn(speaker=sp, text=tx, fact_ids=[]) for sp, tx in turns]
+    return SegmentText(id=id_, part=part, title=id_, lead=lead, word_budget=100,
+                       words=sum(len(t.text.split()) for t in ts), turns=ts)
+
+
+def clean_script():
+    return [
+        seg("S1", "cold_open", "nora", [("nora", "Okay, here is a puzzle for you."), ("theo", "Go on then.")]),
+        seg("S2", "key_idea", "theo", [("theo", FILL), ("nora", FILL), ("theo", FILL), ("nora", FILL),
+                                       ("theo", FILL), ("nora", FILL), ("theo", FILL)]),
+        seg("S3", "wrap_up", "nora", [("theo", "That was a good one."),
+                                      ("nora", "And that is the rule, and so on, and so forth.")]),
+    ]
+
+
+def rules(findings):
+    return sorted({f.rule for f in findings})
+
+
+def test_clean_script_has_no_findings():
+    assert check_script(clean_script(), CONFIG, signoff="nora") == []
+
+
+def test_numbers_in_speech():
+    assert numbers_in("Gopher had two hundred eighty billion parameters and saw three hundred billion tokens.") == [
+        "two hundred eighty billion", "three hundred billion"]
+    assert numbers_in("sixty-seven point six percent, up from 60.0%") == ["sixty-seven point six percent", "60.0%"]
+    assert numbers_in("The one thing to remember, no one doubts it.") == []
+    assert numbers_in("one point four trillion tokens") == ["one point four trillion"]
+
+
+def test_each_rule_fires():
+    s = clean_script()
+    s[1].turns[0].text = "So. We delve into it... with 70 billion parameters — and (quietly) **this**."
+    s[1].turns[1].text = "she laughs. Compared to what? " + FILL
+    s[1].turns[2].text = "Compared to what? Two, three, four and five of them. " + " ".join(["word"] * 30)
+    s[1].turns[3].text = "No, no, but listen. And so on, and so forth, that is it."
+    found = check_script(s, CONFIG, signoff="nora")
+    assert set(rules(found)) >= {"banned_phrase", "brackets", "dash", "digits", "ellipsis", "markdown",
+                                 "numbers_per_turn", "one_word_start", "pet_phrase", "sign_off", "stage_direction",
+                                 "turn_length"}
+    messages = {(f.rule, f.where): f.message for f in found}
+    assert "'Compared to what?' 2 times (S2.2, S2.3)" in messages[("pet_phrase", "episode")]
+    assert "Theo's phrase, said by Nora" in messages[("pet_phrase", "S2.2")]
+    assert "S2.4" in messages[("sign_off", "episode")]
+    assert ("one_word_start", "S2.1") in messages
+
+
+def test_sign_off_and_talk_share():
+    s = clean_script()
+    s[2].turns[-1].speaker = "theo"
+    for t in s[1].turns:
+        t.speaker = "nora"  # Theo leads S2 but says nothing
+    found = check_script(s, CONFIG, signoff="nora")
+    assert ("sign_off", "S3.2") in {(f.rule, f.where) for f in found}
+    talk = [f.message for f in found if f.rule == "talk_share"]
+    assert any("Theo leads but speaks 0%" in m for m in talk)
+    assert any("Nora speaks" in m and "of the episode" in m for m in talk)
+
+
+def test_number_density():
+    s = clean_script()
+    s[1].turns[0].text = "Ten. " * 1 + "It was ten, then twenty, " + " ".join(["word"] * 10)
+    s[1].turns[1].text = "thirty, forty " + " ".join(["word"] * 10)
+    s[1].turns[2].text = "fifty and sixty " + " ".join(["word"] * 10)
+    found = check_script(s, CONFIG, signoff="nora")
+    assert any(f.rule == "numbers" and f.where == "S2" for f in found)

@@ -138,9 +138,10 @@ def test_step_3(committed_db, episode, tmp_path):  # noqa: F811
     write_review(ws)
     review = ws.review.read_text(encoding="utf-8")
     assert "Dialogue, S5: 120 words for a budget of 380" in review
-    assert review.index("## Script (dialogue, step 3)") < review.index("## Plan")
+    assert review.index("## Script (dialogue, step 3)") < review.index("## Plan\n")
     assert "### S4 Part 4 (does_it_work, lead Theo, " in review and "after a length retry)" in review
     assert "<sub>F1</sub>" in review
+    assert review.index("## Script checks") < review.index("## Plan checks")
 
     # resume: a lost segment is written again, the others are kept
     ws.dialogue.unlink()
