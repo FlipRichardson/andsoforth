@@ -15,7 +15,7 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 | 1.4 | Mistral client, structured output, call log, fake client | done (`4a7f68f`, `711bb07`) |
 | 1.5 | Runner (resume, `--from-step`, `--to-step`), `run`/`resume`/`status`, migration `0002` | done (`686611e`); PDF only (`73fef6b`) |
 | 1.6 | Step 0: OCR, split into main text/appendix/references, metadata via LLM; prompt loader | done (`f76ab9e`); real run on Chinchilla OK after a DOI fix |
-| 1.7 | Steps 1 and 2: brief and plan (prompts, schemas, sign-off rule) | next |
+| 1.7 | Steps 1 and 2: brief and plan (prompts, schemas, sign-off rule) | built and tested with the fake; prompts wait for the owner's reading before the real run |
 | 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | open |
 | 1.9 | Code checks (SPEC 5), plus em dashes | open |
 | 1.10 | Steps 4 and 5: editor, fact check with corrections | open |

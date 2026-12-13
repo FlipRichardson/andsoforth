@@ -48,7 +48,10 @@ def chat_json(
     log: LlmLog | None = None,
     label: str = "",
     max_retries: int = 2,
+    context: dict | None = None,
 ) -> T:
+    """`context` is passed to Pydantic validators (info.context), e.g. the
+    episode's arc or the brief's fact IDs; their errors go back to the model."""
     conversation = list(messages)
     last_error = ""
     for attempt in range(1, max_retries + 2):
@@ -67,7 +70,7 @@ def chat_json(
             raise
 
         try:
-            parsed = schema.model_validate_json(result.content)
+            parsed = schema.model_validate_json(result.content, context=context)
         except ValidationError as exc:
             last_error = _readable(exc)
             if log:

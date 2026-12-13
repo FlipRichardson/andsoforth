@@ -5,7 +5,7 @@ runner can tell which steps are done. Steps not implemented yet raise.
 """
 from pathlib import Path
 
-from . import prepare
+from . import brief, plan, prepare
 from .runner import RunContext, Step
 from .settings import EpisodeSettings
 from .workspace import Workspace
@@ -29,8 +29,8 @@ def _outputs_brief(ws: Workspace, s: EpisodeSettings) -> list[Path]:
 def default_steps() -> list[Step]:
     return [
         Step(0, "prepare", _outputs_prepare, prepare.run),
-        Step(1, "brief", _outputs_brief, _not_implemented(1, "brief")),
-        Step(2, "plan", lambda ws, s: [ws.plan], _not_implemented(2, "plan")),
+        Step(1, "brief", _outputs_brief, brief.run),
+        Step(2, "plan", lambda ws, s: [ws.plan], plan.run),
         Step(3, "dialogue", lambda ws, s: [ws.dialogue], _not_implemented(3, "dialogue"),
              scratch=lambda ws, s: [ws.segments_dir]),
         Step(4, "editor", lambda ws, s: [ws.edited], _not_implemented(4, "editor")),
