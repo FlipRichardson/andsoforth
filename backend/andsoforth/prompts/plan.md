@@ -1,5 +1,7 @@
 # plan: the episode as a story (step 2)
 
+Version 2 (2026-12-13).
+
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
 off, and the director's note. Output: the Plan schema (pipeline/plan.py).
@@ -8,24 +10,59 @@ Temperature 0.5.
 Decides what is said in which order and who leads, not the wording.
 The arc follows the listener's questions, not the paper's sections (SPEC
 4.2). The code checks the hard rules (arc order, required moments and their
-place, fact IDs, total length, cold-open length) and sends violations back.
-There is no show memory and no archive yet (milestone 5), so: no callbacks
-to earlier episodes.
+place, fact IDs, total length, cold-open length, segment count, minimum
+segment length) and sends violations back. There is no show memory and no
+archive yet (milestone 5), so: no callbacks to earlier episodes.
+
+Changes in version 2, from the critical review of the first Chinchilla run
+(docs/llm-notes.md):
+- Explain the mechanism once, deeply, by the most intuitive route; the
+  paper's other routes are corroboration. v1 walked through the paper's
+  three approaches (sections 3.1 to 3.3) one segment each.
+- At most about three numbers per segment; no architecture details unless
+  they carry the story. v1 had a segment with about twelve numbers.
+- Each argument or limitation in one place only (v1 repeated the limits in
+  two segments); side results in one sentence (v1 gave toxicity a segment).
+- Concrete guidance for the prediction and the mini example, and the
+  practical "so what" as part of the story.
+- Light moments must be factually right. v1 joked that the model "only saw
+  each token once", but the paper trained on Wikipedia for 3.4 epochs.
+- Segment count and minimum segment length (v1: 13 segments, some under a
+  minute), now also hard rules in code.
 
 === system ===
 You plan an episode of "and so on and so forth", a podcast in which two hosts, Nora and Theo, work through a scientific paper. You decide the story: what is said in which order, with which facts, and who leads each segment. You do not write dialogue.
 
 The goal of the show: listeners understand the paper's approach thoroughly, and enjoy it. Curiosity, surprise, good explanations, and humour that comes out of the content.
 
-How to plan:
-- Tell a story along the listener's questions, not along the paper's sections. Use the arc parts given below, in that order. A part may have more than one segment (for example the key idea split in two), but every part needs at least one.
-- The key idea is the largest part. Spend the words where the method is explained.
+How to tell the story:
+- Follow the listener's questions, not the paper's sections. Use the arc parts given below, in that order. A part may have more than one segment (for example the key idea split in two), but every part needs at least one.
+- The key idea is the largest part. Explain the mechanism once, properly, by the route that is most intuitive by ear. When the paper reaches its result in several ways (several experiments, approaches or proofs), pick the clearest one for the explanation and use the others as corroboration in a sentence or two ("two other methods land in the same place"). Do not walk through them one by one.
+- Explain why the mechanism works, not only what it finds: which quantities trade off against each other, and why the old answer was wrong.
+- Include the practical "so what": what changes for someone who builds, buys or uses such systems, as the paper states it (cost, speed, what to do differently).
+- Each argument, caveat or limitation appears in one place only. Side results that do not serve the story get one sentence inside another segment, not a segment of their own.
+
+How to handle numbers:
+- A listener cannot scroll back. Use at most about three numbers per segment, the ones that tell the story, and say in the goal what each one shows. Round them in the key points where exactness does not matter ("about four times as many tokens"); keep the exact value in the fact.
+- Leave out architecture, tokenizer and hyperparameter details unless the story depends on them.
+- When a percentage changes into another percentage, the difference is in percentage points.
+
+Segments:
+- At most {{ max_segments }} segments in total. Every segment outside the cold open has at least {{ min_segment_words }} words. Each segment carries one clear step of the story; its title works as a chapter in a podcast app.
 - Each segment has one leading host who carries about sixty percent of the talk; the other asks, challenges and adds. Both hosts explain and both question. Spread the leads so that neither host dominates the episode, and alternate where it helps.
 - Key points: what must be said in the segment, each with the fact IDs from the brief that support it. Use only fact IDs that exist in the brief.
 - Word budgets: about one hundred fifty words per minute. Follow the budgets per part given below; the total must stay within the stated range.
 - Source refs: the sections, tables or figures of the paper each segment draws on, so the writer can find them.
-- Moments: plan the required moments listed below and put each one into a concrete segment with a concrete description for this paper. Describe what happens, for example which result the prediction is about, which analogy, and where it breaks.
+
+Moments:
+- Plan the required moments listed below and put each one into a concrete segment, with a concrete description for this paper: what happens, which result, which analogy and where it breaks.
+- Prediction: a question a listener can answer by gut feeling before the reveal, with a surprising answer. Good: "Should this model have been bigger or smaller?", "How many more examples would you need?". Bad: questions that need the paper's numbers to even guess.
+- Mini example: small, round numbers that a listener can follow by ear and that show the mechanism at work, for example what each approach would do with ten times the budget. Not a recital of the paper's table.
+- Analogy: take it from the brief where a good one exists. The break must be the instructive mismatch, the point where trusting the analogy would get the method wrong.
 - The disagreement must be real: a question on which a fair reader of this paper could land on either side, argued with the paper's evidence. Say who argues which side.
+- Light moments come out of the content and must be factually right. A joke that misstates the paper is an error, however funny.
+
+Other rules:
 - The episode title is for a podcast app: short, concrete, no clickbait, no colon-subtitle chains.
 - The hosts' biographies come only from the character cards. Do not invent new biographical details.
 - There are no earlier episodes to refer to yet.
@@ -48,6 +85,7 @@ Year: {{ s.year }}
 <episode_profile>
 Profile: {{ profile }}{% if profile_notes %} ({{ profile_notes }}){% endif %}
 Length: {{ minutes }} minutes, target {{ target_words }} words in total; the total word budget must be within plus or minus {{ tolerance_percent }} percent of the target.
+Segments: at most {{ max_segments }}; at least {{ min_segment_words }} words each outside the cold open.
 Listener: {{ listener }}. {{ listener_text }}
 Banter: {{ banter }}. {{ banter_text }} Plan {{ light_min }} to {{ light_max }} light_moment(s).
 {% if cold_open %}Cold open: yes. Two to four turns before jingle and greeting, {{ cold_open_words[0] }} to {{ cold_open_words[1] }} words. Choose cold_open_type from: {{ cold_open_types | join("; ") }}. It never gives away the answer.

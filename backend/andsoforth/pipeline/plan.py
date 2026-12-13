@@ -50,6 +50,8 @@ ALWAYS_REQUIRED = [
 ]
 LIGHT_MOMENTS = {"off": (0, 0), "light": (1, 2), "playful": (2, 4)}
 COLD_OPEN_WORDS = (40, 120)  # 20 to 40 seconds at about 150 words per minute, with slack
+MIN_SEGMENT_WORDS = 150      # about a minute; shorter segments make choppy chapters (plan v1 review)
+EXTRA_SEGMENTS = 3           # at most len(arc) + 3 segments: room to split the key idea, not to slice everything
 NO_MEMORY_YET = "callback to an earlier episode"  # needs the show memory (milestone 5)
 
 
@@ -91,6 +93,13 @@ class Plan(BaseModel):
                 errors.append(f"segment {i} must have id 'S{i}', not {seg.id!r}")
             if seg.part not in arc:
                 errors.append(f"{seg.id}: part {seg.part!r} is not in this episode's arc {arc}")
+            if seg.part != "cold_open" and seg.word_budget < MIN_SEGMENT_WORDS:
+                errors.append(f"{seg.id}: at least {MIN_SEGMENT_WORDS} words per segment (outside the cold open); "
+                              f"merge it with a neighbour")
+        max_segments = len(arc) + EXTRA_SEGMENTS
+        if len(segs) > max_segments:
+            errors.append(f"{len(segs)} segments are too many: at most {max_segments}. Merge segments; "
+                          f"each chapter should carry one clear step of the story")
         order = [arc.index(s.part) for s in segs if s.part in arc]
         if order != sorted(order):
             errors.append(f"segments must follow the arc order {arc}")
@@ -193,7 +202,8 @@ def plan_warnings(plan: Plan) -> list[str]:
         if not 0.35 <= share <= 0.65:
             warnings.append(f"{host.title()} leads {share:.0%} of the words; aim for a balance within about ten points.")
     for a, b in zip(plan.segments, plan.segments[1:]):
-        if a.lead == b.lead and a.part != "cold_open":
+        # The wrap-up is often led by the sign-off host; that is fine.
+        if a.lead == b.lead and a.part != "cold_open" and b.part != "wrap_up":
             warnings.append(f"{a.id} and {b.id} have the same lead ({a.lead}); alternating usually sounds livelier.")
     return warnings
 
@@ -221,6 +231,7 @@ def run(ctx: RunContext) -> None:
             minutes=s.minutes, target_words=target_words, tolerance_percent=round(tolerance * 100),
             parts=parts, cold_open=s.cold_open, cold_open_types=cold_open_types,
             cold_open_words=COLD_OPEN_WORDS,
+            max_segments=len(parts) + EXTRA_SEGMENTS, min_segment_words=MIN_SEGMENT_WORDS,
             listener=s.listener, listener_text=cfg.profiles.listener_modes[s.listener],
             banter=s.banter, banter_text=cfg.profiles.banter_levels[s.banter],
             light_min=lo, light_max=hi,

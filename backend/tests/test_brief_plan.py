@@ -69,12 +69,31 @@ def test_saved_plan_loads_without_context():
     (lambda p: p.update(cold_open_type="callback to an earlier episode"), "cold_open_type"),
     (lambda p: (p["segments"][3]["moments"].pop(), p["segments"][4]["moments"].pop()), "2 to 4 light_moment"),
     (lambda p: p["segments"][1].update(id="S7"), "id 'S2'"),
+    (lambda p: p["segments"][4].update(word_budget=120), "S5: at least 150 words"),
 ])
 def test_plan_hard_rules(change, message):
     p = plan_dict()
     change(p)
     with pytest.raises(ValidationError, match=message):
         _validate(p)
+
+
+def _split_key_idea(n):
+    """plan_dict with the key idea (S3, 790 words) cut into n segments of equal length."""
+    p = deep(plan_dict())
+    key = p["segments"][2]
+    pieces = [{**deep(key), "word_budget": key["word_budget"] // n, "moments": []} for _ in range(n)]
+    pieces[0]["moments"] = key["moments"]
+    p["segments"][2:3] = pieces
+    for i, s in enumerate(p["segments"], 1):
+        s["id"] = f"S{i}"
+    return p
+
+
+def test_segment_count_limit():
+    assert len(_validate(_split_key_idea(4)).segments) == 9  # six arc parts + three
+    with pytest.raises(ValidationError, match="10 segments are too many: at most 9"):
+        _validate(_split_key_idea(5))
 
 
 def test_banter_off_forbids_light_moments():
@@ -101,6 +120,12 @@ def test_warnings_for_unbalanced_leads():
         s.lead = "nora"
     w = plan_warnings(p)
     assert any("Theo leads 0%" in x for x in w) and any("same lead" in x for x in w)
+
+
+def test_same_lead_before_wrap_up_is_fine():
+    p = Plan.model_validate(plan_dict())
+    p.segments[-1].lead = p.segments[-2].lead
+    assert not any("same lead" in x for x in plan_warnings(p))
 
 
 # --- sign-off rule --------------------------------------------------------------
@@ -150,13 +175,25 @@ def test_steps_0_to_2(committed_db, episode, tmp_path):  # noqa: F811
     assert "callback to an earlier episode" not in plan_prompt  # no show memory yet
     assert "NORA:" in plan_prompt and "Compared to what?" in plan_prompt  # character cards
 
-    from andsoforth.pipeline.review import write_review
+    from andsoforth.pipeline.review import plan_checks, write_review
 
     write_review(ws)
     review = ws.review.read_text(encoding="utf-8")
-    for heading in ("## Questions for the owner", "## Brief (source 1)", "### Method", "## Plan",
-                    "| S6 | wrap_up |", "**Sign-off:** Nora"):
+    for heading in ("## Checks", "## Questions for the owner", "## Brief (source 1)", "### Method", "## Plan",
+                    "| S6 | wrap_up |", "**Sign-off:** Nora", "| key_idea | 788 | 790 |"):
         assert heading in review
+    assert review.index("## Checks") < review.index("## Plan") < review.index("## Brief (source 1)")
+    assert "F1 is used in 3 segments (S1, S3, S6)" in review
+    assert "  - F4: Chinchilla reaches 67.5% average accuracy on MMLU." in review  # fact text beside the plan
+    assert "Prediction (S2: prediction here)" in review  # questions quote the plan
+
+    briefs = {1: Brief.model_validate(brief_dict())}
+    plan = load_plan(ws.plan)
+    plan.segments[3].key_points[0].fact_ids = ["F6"]  # F4, a key result, is no longer used
+    plan.segments[2].key_points[0].text = "Gopher: 280B params, 300B tokens, 5.76×10^23 FLOPs, 60.0%; Chinchilla 67.5%"
+    found = plan_checks(ws, plan, briefs)
+    assert any(c.startswith("Key results not used in any segment: F4 (") for c in found)
+    assert any(c.startswith("S3 has 5 numbers") for c in found)
 
     saved = load_plan(ws.plan)
     assert saved.signoff_by == "nora" and saved.target_words == 2250 and saved.warnings == []

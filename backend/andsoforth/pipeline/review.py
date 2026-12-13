@@ -1,15 +1,43 @@
 """review.md: a readable view of an episode for the owner (CLAUDE.md: the
 owner judges content). Built from whatever outputs exist, without an LLM,
 after every run. Sections are added as later steps exist.
+
+Order: what needs attention first (warnings, computed checks, questions
+that quote the plan's own choices), then the plan with the fact texts next
+to each key point, then the brief as reference. Version 2 after the review
+of the first Chinchilla run: v1 put the brief first, showed only fact IDs
+in the plan, and asked generic questions.
 """
-from .brief import load_brief
-from .plan import MOMENTS, load_plan
+import re
+
+from .brief import Brief, Fact, load_brief
+from .plan import MOMENTS, PlanFile, load_plan
 from .runner import load_settings
 from .workspace import Workspace, read_json, write_text
+
+MAX_NUMBERS = 4          # numerals in a segment's key points before we flag it (the plan prompt asks for about three)
+MAX_FACT_SEGMENTS = 3    # a fact in this many segments or more is probably said twice
+PART_DEVIATION = 0.3     # flag a part whose words differ from its share by more than this (relative) ...
+PART_DEVIATION_WORDS = 60  # ... and by more than this many words
+
+# 4.41×10^24, 67.5%, 1,400, 70B: one number each (a rough count; spelled-out numbers are not counted)
+NUMBER = re.compile(r"\d+(?:[.,]\d+)*(?:\s*[×x]\s*10\^?\s*\d+)?")
 
 
 def _facts(ids: list[str]) -> str:
     return f" ({', '.join(ids)})" if ids else ""
+
+
+def _briefs(ws: Workspace) -> dict[int, Brief]:
+    return {n: load_brief(ws.brief(n)) for n in load_settings(ws).source_numbers if ws.brief(n).exists()}
+
+
+def _fact_index(briefs: dict[int, Brief]) -> dict[str, Fact]:
+    index: dict[str, Fact] = {}
+    for b in briefs.values():
+        for f in b.facts:
+            index.setdefault(f.id, f)
+    return index
 
 
 def _header(ws: Workspace) -> list[str]:
@@ -45,8 +73,137 @@ def _warnings(ws: Workspace) -> list[str]:
     return ["## Warnings", ""] + [f"- {w}" for w in warnings] + [""]
 
 
-def _brief(ws: Workspace, n: int) -> list[str]:
-    b = load_brief(ws.brief(n))
+# --- checks: computed from the plan and the briefs, no LLM -----------------------
+
+def part_words(ws: Workspace, plan: PlanFile) -> list[tuple[str, int, int]]:
+    """(part, planned words from the profile's share, words in the plan) per arc part."""
+    s = load_settings(ws)
+    arc = {k: v for k, v in s.arc.items() if s.cold_open or k != "cold_open"}
+    total_share = sum(arc.values())
+    return [(part, round(share / total_share * plan.target_words),
+             sum(seg.word_budget for seg in plan.segments if seg.part == part))
+            for part, share in arc.items()]
+
+
+def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list[str]:
+    """Findings worth a look; none of them blocks the run."""
+    found = []
+    used: dict[str, list[str]] = {}
+    for seg in plan.segments:
+        for fid in sorted({f for kp in seg.key_points for f in kp.fact_ids}):
+            used.setdefault(fid, []).append(seg.id)
+
+    for n, b in briefs.items():
+        unused = [fid for fid in b.key_result_ids if fid not in used]
+        if unused:
+            label = f"source {n}: " if len(briefs) > 1 else ""
+            found.append(f"Key results not used in any segment: {label}"
+                         + "; ".join(f"{fid} ({b.fact(fid).statement})" for fid in unused))
+    for fid, segs in sorted(used.items(), key=lambda kv: int(kv[0][1:]) if kv[0][1:].isdigit() else 0):
+        if len(segs) >= MAX_FACT_SEGMENTS:
+            found.append(f"{fid} is used in {len(segs)} segments ({', '.join(segs)}): is it said more than once?")
+    for seg in plan.segments:
+        numbers = {m.group().replace(" ", "") for kp in seg.key_points for m in NUMBER.finditer(kp.text)}
+        if len(numbers) > MAX_NUMBERS:
+            found.append(f"{seg.id} has {len(numbers)} numbers in its key points ({', '.join(sorted(numbers))}); "
+                         f"by ear, about three per segment is the limit.")
+    for seg in plan.segments:
+        if seg.part not in ("cold_open", "wrap_up") and not seg.moments:
+            found.append(f"{seg.id} ({seg.word_budget} words) has no planned moment: is it a dry stretch?")
+    for part, planned, actual in part_words(ws, plan):
+        if planned and abs(actual - planned) > max(PART_DEVIATION * planned, PART_DEVIATION_WORDS):
+            found.append(f"Part {part} has {actual} words; its share in the profile is about {planned}.")
+    return found
+
+
+def _checks(ws: Workspace) -> list[str]:
+    if not ws.plan.exists():
+        return []
+    plan = load_plan(ws.plan)
+    found = plan_checks(ws, plan, _briefs(ws))
+    out = ["## Checks", "", "*Computed from the plan and the brief, without an LLM.*", ""]
+    out += [f"- {c}" for c in found] if found else ["- Nothing found."]
+    return out + [""]
+
+
+# --- questions -------------------------------------------------------------------
+
+def _moments(plan: PlanFile, kind: str) -> list[str]:
+    return [f"{s.id}: {m.description}" for s in plan.segments for m in s.moments if m.kind == kind]
+
+
+def _questions(ws: Workspace) -> list[str]:
+    """Reading questions for the owner, quoting what was decided, for the furthest step reached."""
+    if ws.plan.exists():
+        p = load_plan(ws.plan)
+        key = [s for s in p.segments if s.part == "key_idea"]
+        key_words = sum(s.word_budget for s in key)
+        qs = [
+            f"One thing to remember: *{p.one_thing_to_remember}* Is that the paper's key message, "
+            f"in words a listener could repeat?",
+            f"The key idea gets {', '.join(s.id for s in key)} ({key_words} words). Is the mechanism explained "
+            f"once, by the clearest route, and does it say *why* it works?",
+        ]
+        if prediction := _moments(p, "prediction"):
+            qs.append(f"Prediction ({'; '.join(prediction)}). Can a listener guess this by gut feeling, "
+                      f"and is the answer a surprise?")
+        if analogy := _moments(p, "analogy"):
+            breaks = "; ".join(_moments(p, "analogy_breaks")) or "not planned"
+            qs.append(f"Analogy ({'; '.join(analogy)}). Breaks ({breaks}). "
+                      f"Does the break teach something about the method?")
+        if example := _moments(p, "mini_example"):
+            qs.append(f"Mini example ({'; '.join(example)}). Can you follow it by ear, "
+                      f"and does it show the mechanism?")
+        qs.append(f"Disagreement: *{p.disagreement}* Could a fair reader land on either side?")
+        light = _moments(p, "light_moment")
+        if light:
+            qs.append(f"Light moments ({'; '.join(light)}). Are they factually right, and do they come from "
+                      f"the content?")
+        qs.append(f"Title: *{p.episode_title}*. Would you click on it?")
+    elif any(ws.brief(n).exists() for n in load_settings(ws).source_numbers):
+        qs = ["Is the method explained thoroughly enough to rebuild it in your head?",
+              "Is the one thing to remember the right one?", "Is anything important missing?"]
+    else:
+        return []
+    return ["## Questions for the owner", ""] + [f"{i}. {q}" for i, q in enumerate(qs, 1)] + [""]
+
+
+# --- plan and brief ----------------------------------------------------------------
+
+def _plan(ws: Workspace, facts: dict[str, Fact]) -> list[str]:
+    p = load_plan(ws.plan)
+    total = sum(s.word_budget for s in p.segments)
+    out = ["## Plan", "",
+           f"**Episode title:** {p.episode_title}", "",
+           f"**The one thing to remember:** {p.one_thing_to_remember}", "",
+           f"**Cold open:** {p.cold_open_type or 'none'}. **Sign-off:** {p.signoff_by.title()}. "
+           f"**Length:** {total} words, about {total / 150:.1f} minutes (target {p.target_words}).", "",
+           f"**Disagreement:** {p.disagreement}", "",
+           "| # | Part | Title | Lead | Words | Moments |", "|---|---|---|---|---|---|"]
+    for s in p.segments:
+        moments = ", ".join(m.kind for m in s.moments) or "-"
+        out.append(f"| {s.id} | {s.part} | {s.title} | {s.lead.title()} | {s.word_budget} | {moments} |")
+    out += ["", "| Part | Profile share | Plan |", "|---|---|---|"]
+    out += [f"| {part} | {planned} | {actual} |" for part, planned, actual in part_words(ws, p)]
+    out.append("")
+    for s in p.segments:
+        out += [f"### {s.id} {s.title} ({s.part}, {s.lead.title()}, {s.word_budget} words)", "",
+                f"*Goal:* {s.goal}", ""]
+        for kp in s.key_points:
+            out.append(f"- {kp.text}{_facts(kp.fact_ids)}")
+            for fid in kp.fact_ids:
+                f = facts.get(fid)
+                out.append(f"  - {fid}: {f.statement} *({f.location})*" if f else f"  - {fid}: (not in the brief)")
+        if s.moments:
+            out.append("")
+            out += [f"- **{m.kind}**: {m.description}" for m in s.moments]
+        if s.source_refs:
+            out += ["", f"*Sources:* {'; '.join(s.source_refs)}"]
+        out.append("")
+    return out
+
+
+def _brief(n: int, b: Brief) -> list[str]:
     out = [f"## Brief (source {n})", "",
            f"**Research question.** {b.research_question}", "",
            f"**Why it matters.** {b.why_it_matters}", "",
@@ -73,60 +230,14 @@ def _brief(ws: Workspace, n: int) -> list[str]:
     return out
 
 
-def _plan(ws: Workspace) -> list[str]:
-    p = load_plan(ws.plan)
-    total = sum(s.word_budget for s in p.segments)
-    out = ["## Plan", "",
-           f"**Episode title:** {p.episode_title}", "",
-           f"**The one thing to remember:** {p.one_thing_to_remember}", "",
-           f"**Cold open:** {p.cold_open_type or 'none'}. **Sign-off:** {p.signoff_by.title()}. "
-           f"**Length:** {total} words, about {total / 150:.1f} minutes (target {p.target_words}).", "",
-           f"**Disagreement:** {p.disagreement}", "",
-           "| # | Part | Title | Lead | Words | Moments |", "|---|---|---|---|---|---|"]
-    for s in p.segments:
-        moments = ", ".join(m.kind for m in s.moments) or "-"
-        out.append(f"| {s.id} | {s.part} | {s.title} | {s.lead.title()} | {s.word_budget} | {moments} |")
-    out.append("")
-    for s in p.segments:
-        out += [f"### {s.id} {s.title} ({s.part}, {s.lead.title()}, {s.word_budget} words)", "",
-                f"*Goal:* {s.goal}", ""]
-        out += [f"- {kp.text}{_facts(kp.fact_ids)}" for kp in s.key_points]
-        if s.moments:
-            out.append("")
-            out += [f"- **{m.kind}**: {m.description}" for m in s.moments]
-        if s.source_refs:
-            out += ["", f"*Sources:* {'; '.join(s.source_refs)}"]
-        out.append("")
-    return out
-
-
-def _questions(ws: Workspace) -> list[str]:
-    """Reading questions for the owner, for the furthest step reached."""
-    if ws.plan.exists():
-        qs = [
-            "Is the story arc right for this paper? Would you cut, merge or reorder segments?",
-            "Is the method (key idea segments) given enough room, and in the right order?",
-            "Is the disagreement a real one, and are both sides fair?",
-            "Do the planned moments fit (prediction, analogy and where it breaks, mini example)?",
-            "Is the episode title good?",
-        ]
-    elif any(ws.brief(n).exists() for n in load_settings(ws).source_numbers):
-        qs = ["Is the method explained thoroughly enough to rebuild it in your head?",
-              "Is the one thing to remember the right one?", "Is anything important missing?"]
-    else:
-        return []
-    return ["## Questions for the owner", ""] + [f"{i}. {q}" for i, q in enumerate(qs, 1)] + [""]
-
-
 def write_review(ws: Workspace) -> None:
-    settings = load_settings(ws)
-    lines = _header(ws) + _warnings(ws) + _questions(ws)
-    for n in settings.source_numbers:
-        if ws.brief(n).exists():
-            lines += _brief(ws, n)
+    briefs = _briefs(ws)
+    lines = _header(ws) + _warnings(ws) + _checks(ws) + _questions(ws)
     if ws.plan.exists():
-        lines += _plan(ws)
+        lines += _plan(ws, _fact_index(briefs))
+    for n, b in briefs.items():
+        lines += _brief(n, b)
     write_text(ws.review, "\n".join(lines).rstrip() + "\n")
 
 
-__all__ = ["MOMENTS", "write_review"]
+__all__ = ["MOMENTS", "part_words", "plan_checks", "write_review"]
