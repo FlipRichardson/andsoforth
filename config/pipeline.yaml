@@ -5,7 +5,7 @@
 default_model: mistral-large-latest
 
 steps:
-  metadata:  {temperature: 0.0}   # step 0, only when there is no arXiv ID
+  metadata:  {temperature: 0.0}   # step 0: title, authors, year from the first pages
   brief:     {temperature: 0.2}   # step 1
   plan:      {temperature: 0.5}   # step 2
   dialogue:  {temperature: 0.75}  # step 3

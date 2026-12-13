@@ -61,8 +61,11 @@ Put PDFs in `data/inbox/<channel>/` (not in Git). An optional director's note go
 .\.venv\Scripts\python.exe -m andsoforth status <id>                # one episode: steps, error, tokens
 .\.venv\Scripts\python.exe -m andsoforth resume <id>                # continue; done steps are skipped
 .\.venv\Scripts\python.exe -m andsoforth resume <id> --from-step 3  # redo step 3 and later
+.\.venv\Scripts\python.exe -m andsoforth review <id>                # rebuild review.md (no API call)
 ```
 
 Options for `run`: `--note "..."`, `--note-file`, `--listener curious|practitioner|expert`, `--banter off|light|playful`, `--no-cold-open`, `--minutes N`, `--to-step N` (stop early, e.g. to read the plan before the dialogue is written).
 
-Everything an episode produces is in `data/episodes/<id>/` (file names in SPEC section 4), including `llm_log/` with every prompt and response and, after step 5, `review.md` for reading.
+Everything an episode produces is in `data/episodes/<id>/` (file names in SPEC section 4), including `llm_log/` with every prompt and response and `review.md` for reading. `review.md` is rebuilt after every run from whatever exists so far: checks and questions first, then the script, the plan and the brief.
+
+Work in progress and the next steps: `docs/milestone-1.md`. What we learned from real runs: `docs/llm-notes.md`.
