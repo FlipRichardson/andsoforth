@@ -1,0 +1,87 @@
+# Episode profiles (SPEC section 5, level 2). Chosen per episode with --profile.
+
+# The story arc (SPEC 4.2). A profile picks parts and their share of the length.
+parts:
+  cold_open:
+    title: Cold open
+    question: What is puzzling here?
+    notes: >-
+      Before jingle and greeting. Two to four turns, twenty to forty seconds.
+      A hook that never gives away the answer.
+  problem:
+    title: The problem
+    question: Why is this hard?
+  key_idea:
+    title: The key idea
+    question: How do they solve it?
+  does_it_work:
+    title: Does it work?
+    question: Do the results hold up?
+  so_what:
+    title: So what?
+    question: What does it mean?
+  wrap_up:
+    title: Wrap-up
+    question: What stays?
+    notes: >-
+      Callback to the cold open, the one thing to remember in other words,
+      and the sign-off worked into the final sentence.
+
+listener_modes:
+  curious: A technically interested layperson. Explain every term, use more analogies and examples.
+  practitioner: Knows the field. Skip the basics, focus on what is different and what it means in practice.
+  expert: Wants the core quickly. Go straight to the mechanism, the evidence and its limits.
+
+banter_levels:
+  off: No jokes. Friendly and focused.
+  light: One or two light moments that come out of the content.
+  playful: Two to four light moments, teasing between the hosts, never at the expense of the explanation.
+
+cold_open_types:
+  - surprising result
+  - everyday situation
+  - Theo's skepticism
+  - a question to the other host
+  - callback to an earlier episode
+
+profiles:
+  briefing:
+    minutes: 8
+    listener: expert
+    banter: playful
+    cold_open: true
+    cast: duo
+    arc: {cold_open: 5, key_idea: 50, does_it_work: 30, wrap_up: 15}
+    notes: Short format. Only the essentials of the method and the evidence.
+
+  standard:
+    minutes: 15
+    listener: expert
+    banter: playful
+    cold_open: true
+    cast: duo
+    arc: {cold_open: 3, problem: 15, key_idea: 35, does_it_work: 20, so_what: 17, wrap_up: 10}
+    notes: ""
+
+  deep_dive:
+    minutes: 25
+    listener: expert
+    banter: playful
+    cold_open: true
+    cast: duo
+    arc: {cold_open: 2, problem: 12, key_idea: 45, does_it_work: 18, so_what: 13, wrap_up: 10}
+    notes: >-
+      The key idea may be split into several segments. More worked examples
+      and more detail on how and why the method works.
+
+  debate:
+    minutes: 15
+    listener: expert
+    banter: playful
+    cold_open: true
+    cast: duo
+    arc: {cold_open: 3, problem: 15, key_idea: 30, does_it_work: 22, so_what: 20, wrap_up: 10}
+    notes: >-
+      Nora and Theo take opposing positions on the paper's main claim and
+      argue them fairly with evidence from the paper. Each concedes where the
+      other is right.

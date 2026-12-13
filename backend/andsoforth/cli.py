@@ -10,6 +10,7 @@ import sys
 from sqlalchemy import create_engine, text
 
 from . import __version__
+from .config import ConfigError, load_config
 from .settings import get_settings
 
 
@@ -42,10 +43,14 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
     lines.append(f"data dir: {data_dir} ({'exists' if data_dir.is_dir() else 'missing, created on first run'})")
 
     config_dir = s.resolved_config_dir()
-    if config_dir.is_dir():
-        lines.append(f"config dir: {config_dir}")
-    else:
-        lines.append(f"config dir: {config_dir} (MISSING)")
+    try:
+        cfg = load_config(config_dir)
+        lines.append(
+            f"config: ok ({config_dir}; channels: {', '.join(cfg.channels)}; "
+            f"profiles: {', '.join(cfg.profiles.profiles)})"
+        )
+    except ConfigError as exc:
+        lines.append(f"config: FAILED\n{exc}")
         ok = False
 
     db_ok, db_msg = _check_database(s.database_url)

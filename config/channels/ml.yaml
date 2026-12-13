@@ -1,0 +1,7 @@
+# A channel: own feed, cover and memory (SPEC section 7).
+slug: ml
+name: Machine Learning
+color: "#2F5D8A"
+default_profile: standard
+feed_title: "and so on and so forth: Machine Learning"
+description: Papers on machine learning, explained by Nora and Theo.

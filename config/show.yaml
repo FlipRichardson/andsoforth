@@ -1,0 +1,50 @@
+# Show configuration (SPEC section 5, level 1). Applies to every episode.
+name: "and so on and so forth"
+short_name: andsoforth
+language: en
+
+# The sign-off: last spoken words of every episode, worked into the final
+# sentence, said by one host only, nowhere else in the episode (SPEC 4.2).
+catchphrase: "and so on, and so forth"
+
+hosts: [nora, theo]
+words_per_minute: 150
+max_turn_words: 35
+
+# Rules every script-writing step gets (steps 3 to 5). The listening-test
+# rules from docs/tuning-log.md already apply when writing.
+style_rules:
+  - Write spoken English, not written English. Short chunks, natural fillers in moderation.
+  - Never start a turn with a one-word sentence ending in a full stop ("So.", "Okay.", "Right."). Use a comma instead ("So, ...").
+  - No ellipses. To hesitate, use a comma.
+  - Spell out all numbers and years ("two hundred eighty billion", "twenty twenty-two"). No digits, no symbols.
+  - At most about thirty-five words per turn. Split longer explanations or let the other host react.
+  - No stage directions ("she said thoughtfully"), no brackets, no Markdown, no emojis.
+  - General knowledge for analogies and background is allowed, but never present it as a claim of the paper.
+  - Humour is dry and comes out of the content. It never delays or replaces an explanation.
+  - The hosts tease each other, never at the expense of the other's knowledge.
+  - No radio clichés such as "after the break" or "stay tuned".
+  - Biographical details only from the character cards and the show memory. Never invent new ones.
+
+# Matched case-insensitively at word boundaries by the code checks.
+# The first five come from SPEC section 5; the rest are proposals (owner review).
+banned_phrases:
+  - delve
+  - delving
+  - fascinating
+  - game-changer
+  - game changer
+  - Welcome back
+  - Great question
+  # proposals:
+  - after the break
+  - stay tuned
+  - buckle up
+  - let's dive in
+  - dive into
+  - tapestry
+  - testament to
+  - groundbreaking
+  - mind-blowing
+  - in today's episode
+  - it's worth noting

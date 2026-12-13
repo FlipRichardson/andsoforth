@@ -160,7 +160,7 @@ One call with paper, brief and the numbered script. The result is a list (turn, 
 | Episode profile | format, length, listener mode, cast, tone, cold open | `config/profiles.yaml`, selectable per episode |
 | Director's note | free text, e.g. "focus on the method" | `<name>.txt` next to the PDF in the inbox, field in the web app/API |
 
-- **Formats:** `briefing` (about 8 min: cold open, key idea, does it work?, wrap-up), `standard` (about 15 min, full arc), `deep_dive` (about 25 min, more method segments and examples), `debate` (Nora and Theo take opposing positions).
+- **Formats:** `briefing` (about 8 min: cold open, key idea, does it work?, wrap-up), `standard` (about 15 min, full arc), `deep_dive` (about 25 min, more method segments and examples), `debate` (Nora and Theo take opposing positions). Each profile in `config/profiles.yaml` lists its arc parts with shares that sum to 100 %; `standard` uses the shares from section 4.2, the others are proposals until the owner has heard them.
 - **Listener mode:** `curious` (technically interested layperson), `practitioner` (knows the field), `expert` (wants the core quickly). Default: `expert`.
 - **Tone (`banter`):** `off`, `light`, `playful`. Default: `playful`.
 - **Cold open:** `cold_open: on` (default) or `off`.
