@@ -32,8 +32,8 @@ LONG_MAIN_TEXT_CHARS = 150_000  # warn: may need splitting by chapter (SPEC 4, s
 _REFERENCES = re.compile(r"^(references|bibliography|literature cited|works cited|reference list)$")
 _APPENDIX = re.compile(r"^(appendix|appendices|supplementary|supplemental)\b")
 _NUMBERING = re.compile(r"^(?:[0-9]+(?:\.[0-9]+)*|[ivxlc]+)\.?\s+", re.IGNORECASE)
-_ARXIV_IN_TEXT = re.compile(r"arXiv:\s*(\d{4}\.\d{4,5}(?:v\d+)?)", re.IGNORECASE)
-_DOI_IN_TEXT = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>)\]]+)")
+# The stamp arXiv prints in the margin of page 1: "arXiv:2203.15556v1 [cs.CL] 29 Mar 2022"
+_ARXIV_STAMP = re.compile(r"arXiv:\s*(\d{4}\.\d{4,5}(?:v\d+)?)\s*\[[A-Za-z\-.]+\]")
 
 
 # --- splitting ---------------------------------------------------------------
@@ -148,23 +148,28 @@ class SourceMetadata(BaseModel):
     url: str | None = Field(description="The document's own URL if printed, else null")
 
 
-def _cross_check(meta: SourceMetadata, text: str) -> tuple[SourceMetadata, list[str]]:
-    """Fill or correct identifiers from a regex search of the text."""
+def _cross_check(meta: SourceMetadata, first_pages: str) -> tuple[SourceMetadata, list[str]]:
+    """Check identifiers against the first pages (the text the model saw).
+
+    Only the arXiv stamp ("arXiv:2203.15556v1 [cs.CL] 29 Mar 2022") is
+    unambiguous enough to fill in by regex. Any other ID the model gives
+    must appear on the first pages, or it is dropped. The rest of the paper
+    is never searched: the references are full of other papers' DOIs and
+    arXiv IDs.
+    """
     warnings = []
     update = {}
-    arxiv = _ARXIV_IN_TEXT.search(text)
-    if arxiv and meta.arxiv_id != arxiv.group(1):
+    stamp = _ARXIV_STAMP.search(first_pages)
+    if stamp and meta.arxiv_id != stamp.group(1):
         if meta.arxiv_id:
-            warnings.append(f"arXiv ID from the model ({meta.arxiv_id}) differs from the text ({arxiv.group(1)}); using the text.")
-        update["arxiv_id"] = arxiv.group(1)
-    elif meta.arxiv_id and not arxiv and meta.arxiv_id not in text:
-        warnings.append(f"arXiv ID {meta.arxiv_id} is not in the text; dropped.")
+            warnings.append(f"arXiv ID from the model ({meta.arxiv_id}) differs from the arXiv stamp ({stamp.group(1)}); using the stamp.")
+        update["arxiv_id"] = stamp.group(1)
+    elif not stamp and meta.arxiv_id and meta.arxiv_id not in first_pages:
+        warnings.append(f"arXiv ID {meta.arxiv_id} is not on the first pages; dropped.")
         update["arxiv_id"] = None
-    if meta.doi and meta.doi not in text:
-        warnings.append(f"DOI {meta.doi} is not in the text; dropped.")
+    if meta.doi and meta.doi not in first_pages:
+        warnings.append(f"DOI {meta.doi} is not on the first pages; dropped.")
         update["doi"] = None
-    elif not meta.doi and (doi := _DOI_IN_TEXT.search(text)):
-        update["doi"] = doi.group(1).rstrip(".,;")
     if not meta.title:
         warnings.append("No title found on the first pages.")
     return meta.model_copy(update=update), warnings
@@ -204,14 +209,15 @@ def run(ctx: RunContext) -> None:
         markdown = pages_to_markdown(ocr)
         split = split_markdown(markdown)
 
+        first_pages = markdown[:METADATA_CHARS]
         meta = chat_json(
             ctx.client, SourceMetadata,
-            render("metadata", text=markdown[:METADATA_CHARS]),
+            render("metadata", text=first_pages),
             step="metadata", model=cfg.model_for("metadata"),
             temperature=cfg.temperature_for("metadata"), log=ctx.log,
             label=f"source {n}", max_retries=cfg.llm.max_validation_retries,
         )
-        meta, meta_warnings = _cross_check(meta, markdown)
+        meta, meta_warnings = _cross_check(meta, first_pages)
         url = _url_for(meta)
 
         pages = len(ocr.get("pages") or [])

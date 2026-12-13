@@ -14,7 +14,7 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 | 1.3 | Configuration: show, cast, profiles, pipeline, channels, validation | done (`9af6ef8`) |
 | 1.4 | Mistral client, structured output, call log, fake client | done (`4a7f68f`, `711bb07`) |
 | 1.5 | Runner (resume, `--from-step`, `--to-step`), `run`/`resume`/`status`, migration `0002` | done (`686611e`); PDF only (`73fef6b`) |
-| 1.6 | Step 0: OCR, split into main text/appendix/references, metadata via LLM; prompt loader | built and tested with the fake; real OCR run waits for the PDFs |
+| 1.6 | Step 0: OCR, split into main text/appendix/references, metadata via LLM; prompt loader | done (`f76ab9e`); real run on Chinchilla OK after a DOI fix |
 | 1.7 | Steps 1 and 2: brief and plan (prompts, schemas, sign-off rule) | next |
 | 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | open |
 | 1.9 | Code checks (SPEC 5), plus em dashes | open |
@@ -24,7 +24,7 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 ## Waiting for the owner
 
-- PDFs in `data/inbox/ml/` (Chinchilla, BatchNorm, third paper) and approval for the first OCR run (about $0.15 for Chinchilla).
+- Third paper (Chinchilla and BatchNorm are in `data/inbox/ml/`).
 - Review of config proposals (see `config/README.md`, section "Waiting for the owner's review").
 - Channel for the third paper if it is not about machine learning.
 - Pin a dated Mistral Large model ID? The API only reports `mistral-large-latest` (see `docs/llm-notes.md`).
@@ -33,8 +33,8 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 | What | Amount |
 |---|---|
-| LLM calls | 1 (schema probe: 488 tokens in, 1,697 out) |
-| OCR pages | 0 |
+| LLM calls | 3 (schema probe 488 in / 1,697 out; Chinchilla metadata 2 × 2,529 in / 1,794 and 2,746 out) |
+| OCR pages | 36 (Chinchilla, about $0.14) |
 | TTS characters | 0 |
 | Episodes | 0 |
 
@@ -43,3 +43,4 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 - Python 3.12 venv in `.venv/`; `py` starts 3.13, so do not use it.
 - Docker Engine in WSL Ubuntu; container `andsoforth-db-1`, volume `andsoforth_db-data`, test database `andsoforth_test`.
 - Dev database is at migration `0002`.
+- Episode `20261213-chinchilla-6d62` is done through step 0 (status `stopped`); continue it with `resume` once steps 1 and 2 exist.

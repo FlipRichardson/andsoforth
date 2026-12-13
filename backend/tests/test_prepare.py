@@ -170,6 +170,22 @@ def test_ocr_is_paid_once(episode, committed_db, tmp_path):
     assert len(client.ocr_calls) == 1  # raw OCR kept across --from-step 0
 
 
+def test_identifiers_in_references_are_not_taken(episode, committed_db, tmp_path):
+    # Regression (Chinchilla run): a DOI from the reference list became the paper's DOI.
+    filler = "\n".join(f"Paragraph {i} of the main text." for i in range(400))  # > first pages
+    ocr = {"pages": [
+        {"index": 0, "markdown": "# A Paper Without Identifiers\n\nAnn Author\n\n## 1 Intro\n" + filler},
+        {"index": 1, "markdown": "## References\n\nB. Other. Some work. arXiv:1706.03762 [cs.CL], "
+                                 "doi:10.18653/v1/2020.findings-emnlp.301"},
+    ]}
+    meta = {**META, "title": "A Paper Without Identifiers", "authors": ["Ann Author"],
+            "arxiv_id": None, "doi": None}
+    client = FakeMistralClient({"metadata": [meta]}, ocr_response=ocr)
+    _run_step0(episode, client, tmp_path, committed_db)
+    out = json.loads(Workspace(tmp_path / "data", episode).meta.read_text(encoding="utf-8"))["sources"][0]
+    assert out["doi"] is None and out["arxiv_id"] is None and out["url"] is None
+
+
 def test_invented_identifiers_are_dropped(episode, committed_db, tmp_path):
     invented = {**META, "arxiv_id": None, "doi": "10.9999/made.up"}
     client = FakeMistralClient({"metadata": [invented]}, ocr_response=OCR)
