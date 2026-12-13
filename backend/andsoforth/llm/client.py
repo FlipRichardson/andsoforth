@@ -58,7 +58,13 @@ class ChatResult:
     usage: Usage
     finish_reason: str | None = None
     duration_s: float = 0.0
+    # Non-text content chunks (e.g. reasoning), kept for the log, never parsed.
+    other_content: list[Any] = field(default_factory=list, repr=False)
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
+
+    @property
+    def usage_raw(self) -> dict[str, Any]:
+        return self.raw.get("usage") or {}
 
 
 class LlmClient(Protocol):
@@ -113,8 +119,15 @@ class MistralClient:
             content = choice["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
             raise MistralError(f"unexpected chat response shape: {str(data)[:300]}") from exc
-        if isinstance(content, list):  # content chunks
-            content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+        other: list[Any] = []
+        if isinstance(content, list):  # content chunks: text, and possibly reasoning
+            texts = []
+            for part in content:
+                if isinstance(part, dict) and part.get("type", "text") == "text":
+                    texts.append(part.get("text", ""))
+                else:
+                    other.append(part)
+            content = "".join(texts)
         usage = data.get("usage") or {}
         result = ChatResult(
             content=content or "",
@@ -122,6 +135,7 @@ class MistralClient:
             usage=Usage(usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)),
             finish_reason=choice.get("finish_reason"),
             duration_s=duration,
+            other_content=other,
             raw=data,
         )
         if result.finish_reason == "length":

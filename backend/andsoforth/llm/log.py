@@ -60,6 +60,8 @@ class LlmLog:
                 "prompt_tokens": result.usage.prompt_tokens,
                 "completion_tokens": result.usage.completion_tokens,
             } if result else None,
+            "usage_raw": result.usage_raw if result else None,
+            "other_content": result.other_content if result and result.other_content else None,
             "duration_s": round(result.duration_s, 2) if result else None,
             "error": error,
         }

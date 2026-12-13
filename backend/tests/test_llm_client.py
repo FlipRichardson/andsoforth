@@ -103,6 +103,20 @@ def test_truncated_output_raises():
         client.chat(REQ)
 
 
+def test_reasoning_chunks_are_kept_apart_from_the_answer():
+    body = _chat_body()
+    body["choices"][0]["message"]["content"] = [
+        {"type": "thinking", "thinking": [{"type": "text", "text": "let me think"}]},
+        {"type": "text", "text": '{"a": 1}'},
+    ]
+    body["usage"]["completion_tokens_details"] = {"reasoning_tokens": 40}
+    client, _ = _client(lambda r: httpx.Response(200, json=body))
+    result = client.chat(REQ)
+    assert result.content == '{"a": 1}'
+    assert result.other_content[0]["type"] == "thinking"
+    assert result.usage_raw["completion_tokens_details"] == {"reasoning_tokens": 40}
+
+
 def test_missing_key_is_refused():
     with pytest.raises(MistralError, match="not set"):
         MistralClient(SecretStr(""))
