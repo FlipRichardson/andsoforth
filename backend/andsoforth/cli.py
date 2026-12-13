@@ -1,11 +1,15 @@
 """Command line: `python -m andsoforth <command>`.
 
-Milestone 1 adds `run`, `resume` and `status` step by step. `doctor`
-checks the local setup without spending money and never prints the key.
+    run <pdf|arxiv> [--channel ml] [--profile standard] [--note ...]
+    resume <id> [--from-step N] [--to-step N]
+    status [<id>]
+    doctor     checks the setup without spending money; never prints the key
+    migrate    upgrades the database
 """
 import argparse
 import re
 import sys
+from pathlib import Path
 
 from sqlalchemy import create_engine, text
 
@@ -69,6 +73,136 @@ def cmd_migrate(_args: argparse.Namespace) -> int:
     return 0
 
 
+# --- pipeline commands -------------------------------------------------------
+# Factories are module-level so tests can replace them (fake client, test steps).
+
+def make_client():
+    from .llm import client_from_settings
+
+    return client_from_settings()
+
+
+def make_steps():
+    from .pipeline.steps import default_steps
+
+    return default_steps()
+
+
+def _run(episode_id: str, from_step: int | None, to_step: int) -> int:
+    from .config import get_config
+    from .db import get_engine
+    from .llm import MistralError
+    from .pipeline.runner import EpisodeBusyError, run_episode
+
+    try:
+        client = make_client()
+    except MistralError as exc:
+        print(f"error: {exc}")
+        return 2
+    try:
+        run_episode(
+            episode_id, steps=make_steps(), data_dir=get_settings().resolved_data_dir(),
+            config=get_config(), client=client, engine=get_engine(),
+            from_step=from_step, to_step=to_step,
+        )
+    except EpisodeBusyError as exc:
+        print(f"error: {exc}")
+        return 3
+    except KeyboardInterrupt:
+        print(f"\ninterrupted. Continue with: python -m andsoforth resume {episode_id}")
+        return 130
+    except Exception as exc:  # noqa: BLE001 - recorded in the DB and error.log by the runner
+        print(f"failed: {type(exc).__name__}: {exc}")
+        print(f"details in data/episodes/{episode_id}/error.log")
+        print(f"continue with: python -m andsoforth resume {episode_id}")
+        return 1
+    print(f"episode {episode_id}: done through step {to_step}")
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    from .config import get_config
+    from .db import get_engine
+    from .episodes import EpisodeInputError, create_episode
+
+    if not get_settings().mistral_api_key:
+        print("error: MISTRAL_API_KEY is not set (environment or .env)")
+        return 2
+    try:
+        episode_id = create_episode(
+            args.source, config=get_config(), engine=get_engine(),
+            data_dir=get_settings().resolved_data_dir(), channel=args.channel, profile=args.profile,
+            note=args.note, note_file=args.note_file, listener=args.listener, banter=args.banter,
+            cold_open=False if args.no_cold_open else None, minutes=args.minutes,
+        )
+    except (EpisodeInputError, OSError) as exc:
+        print(f"error: {exc}")
+        return 2
+    print(f"episode {episode_id}")
+    return _run(episode_id, from_step=None, to_step=args.to_step)
+
+
+def cmd_resume(args: argparse.Namespace) -> int:
+    return _run(args.episode_id, from_step=args.from_step, to_step=args.to_step)
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    from sqlalchemy import select
+
+    from .db import get_engine, session_scope
+    from .llm import LlmLog
+    from .models import Episode
+    from .pipeline.runner import load_settings
+    from .pipeline.workspace import Workspace
+
+    with session_scope(get_engine()) as s:
+        if not args.episode_id:
+            rows = s.scalars(select(Episode).order_by(Episode.created_at.desc()).limit(args.limit)).all()
+            if not rows:
+                print("no episodes yet")
+                return 0
+            print(f"{'id':<40} {'status':<9} {'step':>4}  title")
+            for ep in rows:
+                step = "-" if ep.current_step is None else str(ep.current_step)
+                print(f"{ep.id:<40} {ep.status:<9} {step:>4}  {ep.title or ''}")
+            return 0
+
+        ep = s.get(Episode, args.episode_id)
+        if ep is None:
+            print(f"episode {args.episode_id!r} not found")
+            return 1
+        ws = Workspace(get_settings().resolved_data_dir(), ep.id)
+        lines = [
+            f"episode:   {ep.id}",
+            f"title:     {ep.title or '(not known yet)'}",
+            f"status:    {ep.status} (step {ep.current_step if ep.current_step is not None else '-'})",
+            f"profile:   {ep.profile}, cast {ep.cast}, banter {ep.banter}, cold open {'on' if ep.cold_open else 'off'}",
+            f"sign-off:  {ep.signoff_by or '-'}",
+            f"folder:    {ws.root}",
+        ]
+        if ep.director_note:
+            lines.append(f"note:      {ep.director_note}")
+        if ep.error:
+            lines.append(f"error:     {ep.error}")
+        if ws.settings_file.exists():
+            settings = load_settings(ws)
+            for step in make_steps():
+                mark = "done" if step.is_done(ws, settings) else "-"
+                lines.append(f"  step {step.number} {step.name:<10} {mark}")
+        totals = LlmLog(ws.llm_log_dir).totals() if ws.llm_log_dir.exists() else None
+        if totals:
+            lines.append(f"llm calls: {totals.calls}, tokens in {totals.prompt_tokens:,}, out {totals.completion_tokens:,}")
+        print("\n".join(lines))
+    return 0
+
+
+def _step(value: str) -> int:
+    n = int(value)
+    if not 0 <= n <= 5:
+        raise argparse.ArgumentTypeError("steps 0 to 5 exist in milestone 1")
+    return n
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="andsoforth", description=__doc__.splitlines()[0])
     parser.add_argument("--version", action="version", version=f"andsoforth {__version__}")
@@ -79,6 +213,30 @@ def build_parser() -> argparse.ArgumentParser:
 
     migrate = sub.add_parser("migrate", help="upgrade the database to the latest migration")
     migrate.set_defaults(func=cmd_migrate)
+
+    run = sub.add_parser("run", help="create an episode from a PDF or arXiv link and run the pipeline")
+    run.add_argument("source", help="PDF path, arXiv URL, arXiv:ID or bare arXiv ID")
+    run.add_argument("--channel", help="channel slug (default: the only channel)")
+    run.add_argument("--profile", help="episode profile (default: the channel's)")
+    run.add_argument("--note", help="director's note, e.g. 'focus on the method'")
+    run.add_argument("--note-file", type=Path, help="director's note from a text file")
+    run.add_argument("--listener", choices=["curious", "practitioner", "expert"])
+    run.add_argument("--banter", choices=["off", "light", "playful"])
+    run.add_argument("--no-cold-open", action="store_true")
+    run.add_argument("--minutes", type=int, help="target length instead of the profile's")
+    run.add_argument("--to-step", type=_step, default=5, help="stop after this step (default 5)")
+    run.set_defaults(func=cmd_run)
+
+    resume = sub.add_parser("resume", help="continue an episode; done steps are skipped")
+    resume.add_argument("episode_id")
+    resume.add_argument("--from-step", type=_step, help="delete this step's outputs and later ones, then rerun")
+    resume.add_argument("--to-step", type=_step, default=5)
+    resume.set_defaults(func=cmd_resume)
+
+    status = sub.add_parser("status", help="list episodes, or show one in detail")
+    status.add_argument("episode_id", nargs="?")
+    status.add_argument("--limit", type=int, default=20)
+    status.set_defaults(func=cmd_status)
 
     return parser
 

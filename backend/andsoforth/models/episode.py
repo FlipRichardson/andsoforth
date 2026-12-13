@@ -22,6 +22,7 @@ from .base import Base, check_in, created_at_column
 class EpisodeStatus(StrEnum):
     NEW = "new"  # created, no step run yet
     RUNNING = "running"
+    STOPPED = "stopped"  # halted on request before the final step (--to-step)
     FAILED = "failed"
     FINISHED = "finished"  # every requested step done (milestone 1: through step 5)
     PUBLISHED = "published"  # in the feed (milestone 3)

@@ -71,6 +71,25 @@ def migrated_engine(db_url):
 
 
 @pytest.fixture
+def committed_db(migrated_engine, db_url, monkeypatch):
+    """For code that commits itself (runner, CLI): the app's DATABASE_URL points
+    to the test database, and all tables are emptied before and after."""
+    from andsoforth.db import get_engine
+
+    def truncate():
+        with migrated_engine.begin() as conn:
+            conn.execute(text("TRUNCATE channels, episodes, sources, jobs RESTART IDENTITY CASCADE"))
+
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    get_settings.cache_clear()
+    get_engine.cache_clear()
+    truncate()
+    yield migrated_engine
+    truncate()
+    get_engine.cache_clear()
+
+
+@pytest.fixture
 def db_session(migrated_engine):
     """A session whose work is rolled back after the test."""
     conn = migrated_engine.connect()

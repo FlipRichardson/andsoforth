@@ -67,6 +67,10 @@ data/
 
 The pipeline separates "what is said" (brief, plan) from "how it is said" (dialogue). Every step writes its output to a file in `data/episodes/<id>/`. Any episode can therefore be restarted from any step, and it is easy to see where things go wrong. Every LLM call (prompt and response) is recorded in `data/episodes/<id>/llm_log/`.
 
+- **Resuming:** a step counts as done when all its output files exist; outputs are written atomically. A run skips done steps. `--from-step N` deletes the outputs of step N and later (never `llm_log/` and never the raw OCR response) and runs them again. One run per episode at a time (Postgres advisory lock). Errors go to the `episodes.error` column and `error.log`.
+- **`episode.json`:** written once when the episode is created. It holds the resolved profile (length, listener mode, banter, cold open, cast, arc), the director's note and the sources. Later changes to `config/profiles.yaml` do not change an episode that already exists.
+- **Director's note:** `--note`, `--note-file`, or a `<name>.txt` next to the PDF.
+
 | No. | Step | Input | Output (file) |
 |---|---|---|---|
 | 0 | Preparation | PDF(s), director's note | `00_source/<n>.md` (main text, appendix and references separated), `00_meta.json` |
@@ -205,7 +209,7 @@ Two regular hosts: competent, likeable, dry-witted. No fixed roles: both explain
 Files stay in the file system (`data/episodes/<id>/`); the database holds status and references.
 
 - **Episode ID:** readable text, also used as the folder name: `<YYYYMMDD>-<slug>-<4 hex>`, e.g. `20261213-chinchilla-3f2a` (date of creation, slug from the title or file name, random suffix against collisions).
-- **Episode status:** `new`, `running`, `failed`, `finished`, `published`. Allowed values are CHECK constraints (plain strings, no Postgres enums), likewise `signoff_by`, `sources.kind`, `jobs.state` and steps 0 to 8. The episode number is unique per channel and assigned on publishing. Deleting an episode deletes its sources and jobs; a channel with episodes cannot be deleted.
+- **Episode status:** `new`, `running`, `stopped` (halted on request before the final step, `--to-step`; does not count as finished), `failed`, `finished`, `published`. Allowed values are CHECK constraints (plain strings, no Postgres enums), likewise `signoff_by`, `sources.kind`, `jobs.state` and steps 0 to 8. The episode number is unique per channel and assigned on publishing. Deleting an episode deletes its sources and jobs; a channel with episodes cannot be deleted.
 - **`finished_at`:** set when the pipeline has completed every step it was asked to run (in milestone 1: through step 5). `published_at` is set only when the episode is in the feed (milestone 3).
 
 ## 10. Milestones
