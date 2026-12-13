@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "source": "Same as r05_referenz_chinchilla.json (same facts).",
+    "changes": [
+      "Final reference with all recommendations: Nora = Sky, Theo = Hugo, **both new and in each other's context** (in R12 Theo still heard Margaret).",
+      "Timing after R13: pauses quick 0.25 / normal 0.45 / beat 0.75 s, interruption −0.7 s, reactions randomly 0 to 0.3 s after the pause starts.",
+      "Theo with `[pace=moderate]` (request \"a bit slower\").",
+      "Text: the `cut_off` line (line 7) now runs past the cut-in point (\"… because every single answer costs you\") so that real words are cut off when Theo cuts in. At the end Theo reacts to Nora's teasing (\"Heh, please don't.\").",
+      "New: `episode.wav` = placeholder intro + dialogue + placeholder outro, mastered to −16 LUFS."
+    ],
+    "listen": [
+      "Listen to the whole `episode.wav`: this is how an episode would sound. Is the overall impression good enough for the pipeline?",
+      "Theo with `[pace=moderate]`: pleasantly calmer, or sluggish now? For example line 6 at {t:6}.",
+      "Interruption at {t:8}: Nora is cut off in the middle of \"… every single answer costs you\". More real than in R13 v3?",
+      "Ending from {t:13}: Nora's \"I'm writing that down\" and Theo's \"Heh, please don't.\" Does Theo now sound as if he reacts to the teasing?",
+      "Loudness: is `episode.wav` pleasantly loud (about like other podcasts) without sounding squashed?"
+    ]
+  },
+  "settings": {
+    "stt_terms": [
+      "DeepMind",
+      "Gopher",
+      "Chinchilla",
+      "Llama",
+      "Meta",
+      "Epoch AI"
+    ],
+    "speaker_prefix": {
+      "THEO": "[pace=moderate]"
+    }
+  },
+  "speakers": {
+    "NORA": {
+      "voice": "voice_1786",
+      "pan": -0.3
+    },
+    "THEO": {
+      "voice": "voice_3149",
+      "pan": 0.3
+    }
+  },
+  "turns": [
+    {
+      "speaker": "NORA",
+      "text": "[emotion=excited]Okay, here's a fun one. In twenty twenty-two, DeepMind trained a model a quarter the size of their own Gopher. And it won, almost everywhere."
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=skeptical]Smaller model wins. Yeah, I think I've heard that pitch before.",
+      "gap": "normal"
+    },
+    {
+      "speaker": "NORA",
+      "text": "No, no, but listen. Same compute budget. Gopher had two hundred eighty billion parameters, and it saw three hundred billion tokens. Chinchilla? Seventy billion parameters, and [uh] one point four trillion tokens.",
+      "gap": "quick",
+      "reactions": [
+        {
+          "speaker": "THEO",
+          "text": "Mm-hm.",
+          "after_sentence": 3
+        }
+      ]
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=curious]Oh, so it just read a lot more.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "NORA",
+      "text": "[emotion=amused]Way more, like four times more. Think of two students, right? One's a genius who skims the textbook the night before. The other one's just, you know, decent, but actually does all the homework.",
+      "gap": "quick",
+      "reactions": [
+        {
+          "speaker": "THEO",
+          "text": "[emotion=amused]Ha.",
+          "after_sentence": 3
+        }
+      ]
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=skeptical]Right, okay. But compared to what? I mean, optimal for the training bill, sure. But what about actually running the thing?",
+      "gap": "beat"
+    },
+    {
+      "speaker": "NORA",
+      "text": "Yeah, that's the catch. If millions of people use your model, you'd rather train a smaller one for way, way longer, because every single answer costs you",
+      "gap": "quick",
+      "cut_off": true
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=playful]Which is exactly what Meta did with Llama.",
+      "gap": "overlap"
+    },
+    {
+      "speaker": "NORA",
+      "text": "[emotion=amused]Ha, exactly. Oh, and in twenty twenty-four, Epoch AI tried to redo one of the paper's fits, and, well, it didn't quite add up.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=amused]Oh, now that's my kind of paper.",
+      "gap": "normal"
+    },
+    {
+      "speaker": "NORA",
+      "text": "But, and this is the important bit, the headline survived. Roughly twenty tokens for every parameter.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=appreciative]Fine, fine. I'll admit it. That one aged well.",
+      "gap": "beat"
+    },
+    {
+      "speaker": "NORA",
+      "text": "[emotion=playful]Ha, I'm writing that down.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=amused]Heh, please don't.",
+      "gap": "quick"
+    }
+  ]
+}

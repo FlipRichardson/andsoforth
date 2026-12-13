@@ -1,0 +1,137 @@
+{
+  "meta": {
+    "source": "Ioffe & Szegedy (2015), Batch Normalization. Santurkar, Tsipras, Ilyas, Madry (MIT, NeurIPS 2018), How Does Batch Normalization Help Optimization?",
+    "facts": [
+      "Ioffe & Szegedy write themselves: 'It has been long known (LeCun et al., 1998b; Wiesler & Ney, 2011) that the network training converges faster if its inputs are whitened.' Iris' historical reference therefore comes from the paper itself (profile rule).",
+      "With Inception, BN reached the same accuracy with 14 times fewer training steps.",
+      "Santurkar et al.: with deliberately added noise after BN the network still trains well. Their explanation is a smoother loss landscape that allows larger learning rates."
+    ],
+    "changes": [
+      "Final trio with all recommendations (timing after R13, Theo `[pace=moderate]`, mastering). Nora = Sky, Theo = Hugo, Iris = Mary.",
+      "Iris according to her profile: calm, warm, ironic. She teases the other two for celebrating something as new that existed before. Her historical reference (LeCun 1998, whitening the inputs) is in the paper itself.",
+      "Theo reacts audibly when teased (\"Heh, fair.\", \"Heh, I already have a list.\")."
+    ],
+    "listen": [
+      "Iris from {t:6}: \"You two always celebrate this as brand new …\" Is that Iris, i.e. calm, warm and ironic?",
+      "Theo's \"Heh, fair.\" at {t:7} and \"Heh, I already have a list.\" at the end ({t:16}): can you hear that he reacts to the teasing?",
+      "Three-way conversation: less arranged than in R15?",
+      "`episode.wav`: overall impression and loudness."
+    ]
+  },
+  "settings": {
+    "stt_terms": [
+      "Ioffe",
+      "Szegedy",
+      "LeCun",
+      "MIT",
+      "Iris",
+      "Theo",
+      "Nora"
+    ],
+    "speaker_prefix": {
+      "THEO": "[pace=moderate]"
+    }
+  },
+  "speakers": {
+    "NORA": {
+      "voice": "voice_1786",
+      "pan": -0.35
+    },
+    "THEO": {
+      "voice": "voice_3149",
+      "pan": 0.35
+    },
+    "IRIS": {
+      "voice": "voice_1787",
+      "pan": 0.0
+    }
+  },
+  "turns": [
+    {
+      "speaker": "NORA",
+      "text": "[emotion=excited]Okay, Iris is back today, and she brought a classic. Batch normalization."
+    },
+    {
+      "speaker": "IRIS",
+      "text": "[emotion=warm]Hi, you two. Yes, Ioffe and Szegedy, twenty fifteen. It's probably in half the networks you've ever trained.",
+      "gap": "normal"
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=curious]The one that normalizes each layer's inputs over the mini-batch, right?",
+      "gap": "quick"
+    },
+    {
+      "speaker": "IRIS",
+      "text": "Exactly, and the paper's story was internal covariate shift. Every layer keeps chasing a moving target, because the layers before it keep changing.",
+      "gap": "quick",
+      "reactions": [
+        {
+          "speaker": "NORA",
+          "text": "Mm-hm.",
+          "after_sentence": 1
+        }
+      ]
+    },
+    {
+      "speaker": "NORA",
+      "text": "[emotion=excited]Which I loved, by the way. You normalize inside the network, and it trains way faster.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "IRIS",
+      "text": "[emotion=amused]You two always celebrate this as brand new. The paper itself cites LeCun from ninety-eight. Whitening the inputs already made training converge faster back then.",
+      "gap": "normal"
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=amused]Heh, fair. Old idea, new place.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "IRIS",
+      "text": "[emotion=playful]And then in twenty eighteen, a group at MIT actually tested the covariate shift story.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=skeptical]Let me guess. It wasn't about covariate shift at all.",
+      "gap": "normal"
+    },
+    {
+      "speaker": "IRIS",
+      "text": "[emotion=amused]Pretty much. They even added noise after the batch norm layers, on purpose, to bring the shift back. And it still trained just fine.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "NORA",
+      "text": "[emotion=surprised]Wait, so why does it work, then?",
+      "gap": "quick"
+    },
+    {
+      "speaker": "IRIS",
+      "text": "Their answer was that it makes the loss landscape smoother. The gradients behave better, so you can use bigger learning rates.",
+      "gap": "normal"
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=amused]So the method was right, and the explanation was wrong.",
+      "gap": "beat"
+    },
+    {
+      "speaker": "IRIS",
+      "text": "[emotion=warm]Honestly, that happens more often than people admit.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "NORA",
+      "text": "[emotion=playful]Don't say that too loudly, Theo will start a list.",
+      "gap": "quick"
+    },
+    {
+      "speaker": "THEO",
+      "text": "[emotion=amused]Heh, I already have a list.",
+      "gap": "quick"
+    }
+  ]
+}

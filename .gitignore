@@ -1,0 +1,26 @@
+# secrets
+.env
+
+# data and audio
+data/
+runs/
+cache/
+budget.json
+*.wav
+*.mp3
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# frontend
+node_modules/
+frontend/dist/
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

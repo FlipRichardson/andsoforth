@@ -1,0 +1,220 @@
+# Specification: "and so on and so forth"
+
+Status: 2026-12-13. All decisions come from the concept document "and so on and so forth – Konzept". This file is the binding basis for the implementation. When something changes, update this file.
+
+## 1. What we are building
+
+A self-hosted system that automatically turns scientific papers (or any documents) into **English podcast episodes** with two regular hosts and publishes them as a **private RSS feed** from a Raspberry Pi 5 (8 GB).
+
+- **Goal:** episodes that work out a paper's **approach** thoroughly, sound natural and entertaining, and help with learning (curiosity, surprise, humour, good explanations).
+- **Audience:** for now only the owner. Access exclusively via Tailscale.
+- **Standalone:** documents arrive via an inbox folder or the web app. PaperPulse will connect later through the same API.
+- **Name:** podcast title "and so on and so forth", short name `andsoforth` (repo, packages, containers).
+
+## 2. Technical frame
+
+| Area | Choice |
+|---|---|
+| Backend language | Python 3.12 |
+| Backend | FastAPI, Uvicorn, SQLAlchemy 2, Alembic (migrations from the very first table), httpx |
+| Database | PostgreSQL 16, **also locally** (via Docker). No SQLite. |
+| Frontend | React 19, Vite, Tailwind CSS v4, JavaScript (no TypeScript), one file per component |
+| Script LLM | Mistral API (Large for brief, plan, editor and fact check; model configurable per step) |
+| PDF to Markdown | Mistral OCR (detects block types such as title, table, equation) |
+| Voices | Voxtral TTS 3 (`voxtral-mini-tts-3-0`) through the finished `renderer/` |
+| Take verification | Voxtral Transcribe (`voxtral-mini-transcribe-3`), built into the renderer |
+| Audio | ffmpeg (MP3 export, ID3 chapters, true peak) |
+| Tests | pytest for the backend, Playwright for the UI |
+| Deployment | Docker Compose on the Pi 5, reachable only via Tailscale |
+
+Cost per episode (20 min): about $0.30 for speech (roughly 21,000 characters), plus OCR ($4 per 1,000 pages) and about 8 to 10 LLM calls.
+
+## 3. Architecture
+
+```
+inbox folder ─┐
+web app ──────┼─> API (FastAPI) ─> jobs table ─> worker ─> pipeline 0–8 ─> data/episodes/<id>/
+PaperPulse ───┘                                                    │
+                                                                   └─> data/feeds/*.xml, data/media/...
+nginx: frontend + /api (proxy) + /feeds + /media ──Tailscale (HTTPS)──> AntennaPod / Apple Podcasts
+```
+
+**Docker Compose services:**
+
+| Service | Job |
+|---|---|
+| `db` | PostgreSQL 16 |
+| `backend` | FastAPI (API) |
+| `worker` | same image as `backend`, runs `python -m andsoforth.worker`. Takes jobs from the `jobs` table (`SELECT … FOR UPDATE SKIP LOCKED`) and processes them one at a time. Also watches the inbox folder. No Redis needed. |
+| `nginx` | serves the built frontend, proxies `/api` to `backend`, serves `/feeds` and `/media` straight from the data folder |
+
+**Ports on the Pi:** PaperPulse uses `127.0.0.1:80` and Tailscale port `8443`. "and so forth" uses `127.0.0.1:8081` (nginx) and is published with `tailscale serve --https=8444` (ports configurable in `.env`). HTTPS is required because Apple Podcasts is unreliable with HTTP feeds.
+
+**Data folder** (`data/`, Docker volume, not in Git):
+
+```
+data/
+  inbox/                 PDFs (+ optional director's note <name>.txt), subfolder = channel
+  episodes/<id>/         all intermediate results of an episode (see section 4)
+  media/<channel>/       published MP3s, chapter JSON, transcripts, covers
+  feeds/                 <channel>.xml and all.xml
+  bible/                 global.yaml and <channel>.yaml (show memory, editable by hand)
+  renderer/              the renderer's cache/ and budget.json
+  failed/                failed episodes with their log
+```
+
+## 4. Pipeline
+
+The pipeline separates "what is said" (brief, plan) from "how it is said" (dialogue). Every step writes its output to a file in `data/episodes/<id>/`. Any episode can therefore be restarted from any step, and it is easy to see where things go wrong. Every LLM call (prompt and response) is recorded in `data/episodes/<id>/llm_log/`.
+
+| No. | Step | Input | Output (file) |
+|---|---|---|---|
+| 0 | Preparation | PDF(s), director's note | `00_source/<n>.md` (main text, appendix and references separated), `00_meta.json` |
+| 1 | Brief per source | all three parts, labelled | `01_brief_<n>.json` |
+| 2 | Episode plan | all briefs, episode profile, related past episodes, show memory | `02_plan.json` |
+| 3 | Dialogue per segment, sequentially | the segment's sources, brief, plan, dialogue so far, character cards | `03_dialogue.json` |
+| 4 | Editor | whole script, plan | `04_edited.json` |
+| 5 | Fact check with corrections | script, brief, paper | `05_factcheck.json`, `05_script.json` |
+| 6 | Performance version | final script | `06_performance.json` (renderer format) |
+| 7 | Voicing and publishing | performance version, plan | `07_render/`, `episode.mp3`, `chapters.json`, `transcript.vtt/.srt`, `shownotes.md/.html`, feed entry |
+| 8 | Follow-up | episode, script | archive entry (DB), proposals for the show memory |
+
+### Step 0: Preparation
+- Convert the PDF to Markdown with Mistral OCR. Use block types and headings to split it into **main text, appendix and references**. Nothing is deleted.
+- Keep the metadata: title, authors, year, arXiv ID or DOI, link.
+- Inputs: a PDF file, an arXiv link, later data from PaperPulse. The data model allows several sources per episode (a list); the single-source case is built first.
+- Very long documents: treat each chapter as its own "source".
+
+### Step 1: Brief (temperature 0.2)
+JSON with:
+- research question and why it matters
+- **method in four parts:** intuition, how it works, why it works, what is new compared to earlier work
+- key results with exact numbers; **every fact has an ID** (`F1`, `F2`, …) and a location in the paper
+- **"the one thing to remember"**: the key message in one sentence
+- weaknesses and limits, surprising points, technical terms with explanations, possible analogies, open questions
+- important content from the appendix and references (e.g. an ablation study, the prior work the paper builds on)
+
+### Step 2: Episode plan (temperature 0.5)
+- **Story arc instead of the paper's structure:**
+
+  | Part | Question | Share |
+  |---|---|---|
+  | Cold open (before jingle and greeting) | What is puzzling here? | about 3 % |
+  | The problem | Why is this hard? | about 15 % |
+  | The key idea | How do they solve it? (largest segment) | about 35 % |
+  | Does it work? | Do the results hold up? | about 20 % |
+  | So what? | What does it mean? | about 17 % |
+  | Wrap-up | What stays? Callback to the cold open, outro "…and so on, and so forth." | about 10 % |
+
+- Per segment: goal, key points (fact IDs), **word budget** (150 words per minute), leading host, source references, planned moments.
+- **Required moments per episode:** a hook in the cold open, "the one thing to remember" (hinted at, worked out, repeated in other words at the end), a prediction moment, at least one analogy and where it breaks, a worked mini example, a real point of disagreement, an interim summary after the hardest part, 2 to 4 light moments.
+- Cold open: 2 to 4 turns, 20 to 40 seconds, varying type (surprising result, everyday situation, Theo's skepticism, a question to the other host, callback to an earlier episode). Never gives away the answer.
+- At most one callback to the show memory per episode, and only if it fits naturally.
+- **Sign-off:** every episode ends with the show's catchphrase "…and so on, and so forth." as the last spoken words. It is worked into the final sentence (e.g. "…and then it's scaling laws, and so on, and so forth."), not tacked on as a separate line. The hosts take turns saying it from episode to episode (stored in the show memory). The phrase appears nowhere else in the episode, so it stays special.
+
+### Step 3: Dialogue per segment (temperature 0.7 to 0.8)
+- Segments are written **one after another**. Each call receives its segment's sources **in full** (no retrieval), the brief, the whole plan, the dialogue so far and the character cards.
+- Each turn lists the fact IDs it uses (a field that is not read out).
+- General knowledge for analogies and background is allowed but never presented as a claim of the paper.
+- Segment transitions: the first speaker of a segment differs from the last speaker of the previous one. No phrases like "after the break".
+
+### Step 4: Editor (temperature 0.4)
+Removes repetition, smooths transitions, limits turn length, checks the required moments and a checklist against annoying characters: Does a joke delay an explanation? Do both hosts sound the same? Is a gag forced?
+
+### Step 5: Fact check (temperature 0)
+One call with paper, brief and the numbered script. The result is a list (turn, claim, problem, correction) that is then applied. It specifically checks the description of the method too. The report is kept.
+
+### Step 6: Performance version
+- Mistral annotates the script with `prompts/performance.md` (taken from `renderer/PERFORMANCE_PROMPT.md`). Output in the renderer format (`speakers`, `turns` with `gap`, `cut_off`, `reactions`, tags).
+- Then deterministic code: spell out numbers, abbreviations and symbols, apply the pronunciation dictionary, split turns over 35 words, validate the format.
+- Key rules (details in the prompt and in `docs/tuning-log.md`): write spoken English, no one-word sentence with a full stop at the start of a turn ("So." causes 2 s of silence), no ellipses, no `[emotion=confident]`, no `[pace=…]` in the script (the renderer adds Theo's `[pace=moderate]` itself).
+
+### Step 7: Voicing and publishing
+- `renderer.render(...)` produces `episode.wav` (stereo, −16 LUFS) and a report. The renderer stays a standalone package using only the standard library; its working folders (`cache/`, `runs/`, `budget.json`) live in `data/renderer/`.
+- ffmpeg: MP3 (stereo, 128 kbit/s, 44.1 kHz), true peak −1.5 dB, ID3 tags (title, channel, cover, chapters).
+- **Chapters** in three forms: embedded in the MP3 (ID3), as Podcasting 2.0 chapter JSON (`podcast:chapters`), and as a timestamp list in the show notes. Chapters = the plan's segments, times from the renderer.
+- **Transcript** from script and timeline (no speech recognition), as WebVTT and SRT with speaker names, referenced via `podcast:transcript`.
+- **Show notes as a study sheet** (from brief and plan, not from the dialogue): one sentence on what it is about, the one thing to remember, three key points, a glossary of 3 to 6 terms, chapter list, source(s) with authors, year and link, references to earlier episodes, a note "AI-generated, the hosts are fictional, the paper is authoritative".
+- **Feeds:** one feed per channel plus `all.xml`. Fixed GUID per episode, number per channel, `<itunes:block>yes</itunes:block>`. Only fully completed episodes are published; otherwise `data/failed/<id>/` with the log.
+- **Cover** per channel, generated by code (typography, channel colour, title, channel name), 3000 × 3000 px.
+
+### Step 8: Follow-up
+- Archive: topics, keywords, a brief summary and an embedding (Mistral Embeddings) per episode, used for "related past episodes" in step 2.
+- Show memory: at most 1 to 3 new entries per episode, only what really sticks. Each entry is either **global** (topic-independent: relationship moments, personal running gags, bets) or **channel-specific** (subject-matter gags, opinions on topics, papers covered). A used entry rests for a while; old entries can be retired.
+
+## 5. Prompts and steering
+
+- **Structured output:** Mistral with a JSON schema. Pydantic validates the result; on failure the exact error goes back to Mistral (up to 2 retries).
+- **Prompts as versioned files** in `backend/andsoforth/prompts/`. Context in XML tags (`<paper>`, `<brief>`, `<plan>`, `<dialogue_so_far>`).
+- **Length:** standard 15 minutes; the plan may deviate by ±30 % depending on the paper. A segment below 70 % of its word budget is requested again.
+- **Temperature per step** as in section 4; model per step in the configuration.
+- **Checks in code** (no LLM): valid speakers, maximum turn length, no stage directions ("she said thoughtfully"), no brackets except Voxtral tags, no Markdown, no emojis, a list of banned phrases (including "delve", "fascinating", "game-changer", "Welcome back", "Great question"), pet phrases at most once per episode, the sign-off "and so on, and so forth" exactly once and only in the last turn, talk share per segment about 55 to 65 % for the leading host and ±10 % over the episode.
+
+**Three levels of steering:**
+
+| Level | Content | Where |
+|---|---|---|
+| Show configuration | name, hosts, style rules, banned phrases | `config/show.yaml` |
+| Episode profile | format, length, listener mode, cast, tone, cold open | `config/profiles.yaml`, selectable per episode |
+| Director's note | free text, e.g. "focus on the method" | `<name>.txt` next to the PDF in the inbox, field in the web app/API |
+
+- **Formats:** `briefing` (about 8 min: cold open, key idea, does it work?, wrap-up), `standard` (about 15 min, full arc), `deep_dive` (about 25 min, more method segments and examples), `debate` (Nora and Theo take opposing positions).
+- **Listener mode:** `curious` (technically interested layperson), `practitioner` (knows the field), `expert` (wants the core quickly). Default: `expert`.
+- **Tone (`banter`):** `off`, `light`, `playful`. Default: `playful`.
+- **Cold open:** `cold_open: on` (default) or `off`.
+
+## 6. Characters
+
+Two regular hosts: competent, likeable, dry-witted. No fixed roles: both explain, both question; the plan decides who leads a segment. Biographical details live only in the character cards (`config/cast.yaml`) and the show memory; the LLM does not invent new ones.
+
+| Character | Role | Voice (Voxtral 3) | Appears |
+|---|---|---|---|
+| Nora | The tinkerer: former experimental physicist who builds ML systems. Excited by elegant mechanisms, rebuilds methods in her head, analogies from kitchen and workshop. Speeds up when excited, then sums up briefly. Weakness: goes off on tangents. | Sky `voice_1786` (UK) | always |
+| Theo | The skeptic: former industry data scientist. Short sentences, understatement, "Compared to what?", "Who would actually use this on Monday?". Admits it when convinced. Reacts audibly to teasing ("Heh, …"). Weakness: sometimes takes statistics too seriously. | Hugo `voice_3149` (UK) | always |
+| Iris | Occasional: historian of science with a computer-science degree, was a postdoc at Nora and Theo's institute. Tells where an idea comes from; historical references **only** from the paper's related work and bibliography. | Mary `voice_1787` (UK) | trio or stand-in |
+| Guest | Fictional expert per episode, generated by Mistral from the same card template. Never a real person, never the authors. Appears in 1 to 2 segments. Guests who work well are saved to the channel. | Pool: James `voice_3150`, Sheila `voice_478`, Margaret `voice_447`, Rob `voice_485` | optional |
+
+- Nora and Theo shared an office during their PhDs. Nora pushes, Theo brakes, and both know that this makes the explanations better. They tease each other, never at the expense of the other's knowledge.
+- **Cast (`cast`):** `duo` (default), `trio`, `stand-in` with `absent: nora|theo` (Iris steps in, the absence is explained in passing), `guest`, later `auto`.
+- **Humour:** dry, coming out of the content, never at the expense of the explanation. 2 to 4 light moments per episode.
+- **Character card** (template for hosts and guests): name, voice, role, background, fields of expertise, what excites them, what annoys them, typical questions, way of speaking, pet phrases (max. 2), how they disagree, what they would never do, weakness.
+
+## 7. Channels and show memory
+
+- A **channel** is a podcast series with a subject area, its own feed, cover, memory and default profile (`config/channels/<channel>.yaml`).
+- **Three levels:** character cards (fixed, changed only by hand), global host memory (`data/bible/global.yaml`), channel memory (`data/bible/<channel>.yaml`). Subject-matter references stay within the channel; personal ones may appear anywhere.
+- References to past episodes only within the same channel.
+
+## 8. Web app (after the core)
+
+- Upload papers (PDF or arXiv link), choose channel, format, cast and director's note, see the status of each episode (step, errors, cost), listen in the browser with chapters, transcript and show notes, view and edit the show memory, restart failed episodes from a given step.
+- Listening on the go happens in the podcast app (AntennaPod on Android, later Apple Podcasts on iPhone), not in the browser.
+
+## 9. Data model (first draft)
+
+| Table | Key fields |
+|---|---|
+| `channels` | slug, name, color, default_profile, feed_title |
+| `episodes` | id, channel_id, number, title, status, current_step, profile, cast, banter, cold_open, director_note, duration_s, cost_chars, created_at, published_at, error |
+| `sources` | id, episode_id, kind (pdf, arxiv, text), title, authors, year, url, doi, path |
+| `jobs` | id, episode_id, start_step, state (queued, running, done, failed), attempts, locked_at, log |
+| `archive` | episode_id, topics, keywords, summary, embedding |
+
+Files stay in the file system (`data/episodes/<id>/`); the database holds status and references.
+
+## 10. Milestones
+
+Each milestone ends with an acceptance check by the owner.
+
+1. **Skeleton and script (steps 0 to 5):** repo structure, configuration, Postgres with Alembic, Mistral client with a mock for tests, CLI `python -m andsoforth run <pdf> --channel <channel> --profile standard`. *Acceptance:* three real papers produce scripts that the owner reads and rates **before** any audio is made.
+2. **Performance version and sound (steps 6 and 7 without the feed):** performance prompt, renderer integration, MP3, chapters, transcript, show notes. *Acceptance:* one complete, listenable episode.
+3. **Automation on the Pi:** Docker Compose, worker with the `jobs` table, inbox, feeds, nginx, Tailscale port. *Acceptance:* drop a PDF into the inbox; later the episode shows up in AntennaPod.
+4. **Web app.** *Acceptance:* upload, status, player, restart from a step.
+5. **Extras:** step 8 (archive, memory), several channels, trio, stand-in, guests, notifications (e.g. ntfy), backup to Nextcloud.
+
+## 11. Open points
+
+- From the voicing work: context length of 2 or 6 lines, a curated reaction library, `phoneme_hints`, a calm example context for the first line, real jingles.
+- Confirm the official price of Voxtral TTS 3.
+- Whether Apple Podcasts really fetches the feed through Tailscale will be tested with the iPhone.
+- Several sources per episode and the "radio" (a showrunner across several episodes) are planned in the data model but built later.
