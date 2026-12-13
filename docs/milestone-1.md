@@ -16,7 +16,7 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 | 1.5 | Runner (resume, `--from-step`, `--to-step`), `run`/`resume`/`status`, migration `0002` | done (`686611e`); PDF only (`73fef6b`) |
 | 1.6 | Step 0: OCR, split into main text/appendix/references, metadata via LLM; prompt loader | done (`f76ab9e`); real run on Chinchilla OK after a DOI fix |
 | 1.7 | Steps 1 and 2: brief and plan (prompts, schemas, sign-off rule) | done (`79f28ef`, `6d8b1ea`); v2 after the critical review of the first real run: prompts, segment rules, `review.md` checks |
-| 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | built and tested with the fake; real run waits for the owner's OK |
+| 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | done (`0209ef1`); first real run on Chinchilla: correct and on length, but a recital; prompt v2 written, not run yet |
 | 1.9 | Code checks (SPEC 5), plus em dashes | done: `pipeline/checks.py`, shown in `review.md`; thresholds to be tuned on real scripts |
 | 1.10 | Steps 4 and 5: editor, fact check with corrections | open |
 | 1.11 | `review.md` per episode with listening/reading questions | brief and plan done (v2: checks, quoted questions, fact texts beside the plan); script part open |
@@ -40,7 +40,7 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 | What | Amount |
 |---|---|
-| LLM calls | 8 (schema probe 488 in / 1,697 out; Chinchilla metadata 2 × 2,529 in / 1,794 and 2,746 out; Chinchilla brief v1 31,732 in / 24,025 out; plan v1 13,032 in / 12,150 out; brief v2 32,042 in / 14,536 out; plan v2 11,608 in / 17,547 out (rejected) and 16,570 in / 5,601 out) |
+| LLM calls | 16 in total, 435,023 tokens in (276,368 of them cached) and 167,286 out. Chinchilla dialogue v1: 8 calls, 324,493 in / 87,190 out (81,249 reasoning). Before that 8 calls: (schema probe 488 in / 1,697 out; Chinchilla metadata 2 × 2,529 in / 1,794 and 2,746 out; Chinchilla brief v1 31,732 in / 24,025 out; plan v1 13,032 in / 12,150 out; brief v2 32,042 in / 14,536 out; plan v2 11,608 in / 17,547 out (rejected) and 16,570 in / 5,601 out) |
 | OCR pages | 36 (Chinchilla, about $0.14) |
 | TTS characters | 0 |
 | Episodes | 0 |

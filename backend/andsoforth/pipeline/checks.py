@@ -37,7 +37,7 @@ STAGE = re.compile(
 ELLIPSIS = re.compile(r"\.\.\.|…")
 DASH = re.compile(r"[—–]")
 ONE_WORD_START = re.compile(r"^\W*[A-Za-z'-]+\.(?:\s|$)")
-DIGITS = re.compile(r"\d")
+DIGITS = re.compile(r"(?<![A-Za-z-])\d")  # "GPT-3", "C4" are names, not numbers to spell out
 
 _UNITS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
           "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety").split()
@@ -45,7 +45,7 @@ _SCALES = ["hundred", "thousand", "million", "billion", "trillion", "point", "pe
 _NUMBER_WORD = "|".join(sorted(_UNITS + _SCALES, key=len, reverse=True))
 # a run of number words ("two hundred eighty billion", "sixty-seven point six percent") or digits
 NUMBER = re.compile(
-    rf"\b(?:(?:{_NUMBER_WORD})(?:[\s-]+(?:and\s+)?(?:{_NUMBER_WORD}))*)\b|\d+(?:[.,]\d+)*%?",
+    rf"\b(?:(?:{_NUMBER_WORD})(?:[\s-]+(?:and\s+)?(?:{_NUMBER_WORD}))*)\b|(?<![A-Za-z-])\d+(?:[.,]\d+)*%?",
     re.IGNORECASE,
 )
 _NOT_A_NUMBER = {"one", "half", "quarter", "point", "zero"}  # "the one thing", "point out", ...
@@ -64,8 +64,11 @@ def numbers_in(text: str) -> list[str]:
 
 
 def _phrase_re(phrase: str) -> re.Pattern:
+    """Words in order, any punctuation between them. A phrase that is a question must be asked
+    ("Compared to what?" is not in "compared to what they could have been")."""
     words = [re.escape(w) for w in re.findall(r"[a-z0-9']+", phrase.lower())]
-    return re.compile(r"\b" + r"\W+".join(words) + r"\b", re.IGNORECASE)
+    tail = r"\s*\?" if phrase.rstrip().endswith("?") else r"\b"
+    return re.compile(r"\b" + r"\W+".join(words) + tail, re.IGNORECASE)
 
 
 def _snippet(text: str, n: int = 60) -> str:

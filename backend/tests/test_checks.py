@@ -39,6 +39,14 @@ def test_numbers_in_speech():
     assert numbers_in("sixty-seven point six percent, up from 60.0%") == ["sixty-seven point six percent", "60.0%"]
     assert numbers_in("The one thing to remember, no one doubts it.") == []
     assert numbers_in("one point four trillion tokens") == ["one point four trillion"]
+    assert numbers_in("GPT-3 and C4 are names") == []
+
+
+def test_pet_phrase_must_be_the_phrase():
+    s = clean_script()
+    s[1].turns[1].text = "Running on empty compared to what they could have been. " + FILL
+    s[1].turns[2].text = "On GPT-3 and C4, sure. " + FILL
+    assert check_script(s, CONFIG, signoff="nora") == []
 
 
 def test_each_rule_fires():

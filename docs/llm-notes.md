@@ -2,6 +2,25 @@
 
 Findings from real calls. Newest first.
 
+## 2026-12-13: first dialogue (step 3) on Chinchilla, prompt v1, plan v2
+
+**Run:** 8 calls, one per segment, none rejected, no length retry. 2,234 words for a plan of 2,273; every segment within 70 to 130 %. Input 324,493 tokens, of which 276,368 cached (prompt caching works from the second call on: 38,400 to 40,448 cached tokens per call). Output 87,190 tokens, of which 81,249 reasoning. Reasoning is the cost driver: 17,185 and 18,683 reasoning tokens for the two hardest segments (about 400 words of dialogue each), 4,000 to 10,000 for the others. 30 to 157 s per call, about 11 minutes in total.
+
+**Right:** structure and length follow the plan exactly; sign-off correct; the detailed numbers are correct (4.2 and 6.8 trillion tokens, 10^26 FLOPs, C4 0.50/0.50, GitHub 0.53/0.47); MMLU correctly "fifty-seven tasks"; the practical segment (S7) and the limitations (S6) are clear. **The mini example was repaired:** the plan's budget error (two splits with different budgets) is gone; both splits now cost 3,600 and the error values are right.
+
+**Wrong:** it is a recital, not a conversation.
+- **Numbers:** S4 has 28 numbers in 321 words, S5 31 in 285 (all exponents of all three approaches and of C4 and GitHub, benchmark after benchmark). The writer treated the plan's key points as text to say.
+- **Formulas read aloud:** "E plus A over N to the alpha plus B over D to the beta", "a is beta over alpha plus beta".
+- **Plan labels spoken:** "walk me through the mini example", "so the rule, worked out".
+- **Roles:** the other host mostly feeds questions ("Where does that analogy break down? In what specific way?"); Nora uses Theo's "Heh". The same host speaks twice in a row eight times (long thoughts split into two turns instead of an exchange).
+- **Facts:** "wins uniformly", "on everything", "wins everywhere" (from plan v2, made before the 2.1 rule); "because GPT-3 did" (not in the paper); "it is the schedule, that is why Kaplan got 0.73" (the paper gives two reasons); "confirmed our prediction" (the hosts claim the paper's work).
+- **Repetition:** "four times smaller, four times the data" six times; the prediction is set up three times before it is asked.
+- **Greeting** broken ("Nora and me, Theo."): the prompt forbade the catchphrase anywhere but the end, and the show's name is the same words. Fixed in the prompt and the checks.
+
+**Checks:** the code checks found the number overload, the same-speaker turns, the broken greeting, four "So."-type starts ("Heh.", "Fair.", "Exactly.") and four over-long turns. False positives fixed: "compared to what they could have been" is not the pet phrase "Compared to what?"; "GPT-3" and "C4" are names, not digits.
+
+**Prompt v2 for the dialogue** targets the causes: key points are notes, not text; never say the plan's labels; at most two numbers per turn and about one per fifty words; no formulas aloud; the other host is a second expert, at most half questions; never the same host twice in a row; say each thing once; "they found", never "our"; causes only as the paper gives them; habits belong to their owner.
+
 ## 2026-12-13: brief and plan on Chinchilla, prompts v2 (after a critical review of v1)
 
 **v1 problems found by reading the outputs against the paper** (not by any check): the abstract's practical consequence (cheaper fine-tuning and inference) was missing; MMLU explained as "57 questions" (it is 57 tasks); a 7.6-point difference called "7.6 %"; the kitchen analogy broke at a superficial point ("data can be reused") instead of the instructive one (compute is 6·N·D, so a bigger model makes every token dearer); a "compound interest" analogy with the wrong mathematics; the plan walked the paper's three approaches one segment each, had a segment with about twelve numbers and one with architecture details, gave toxicity its own segment, repeated the limitations twice, and planned a joke that is false (the model saw Wikipedia 3.4 times, not "each token once").
