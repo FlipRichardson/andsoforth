@@ -1,0 +1,9 @@
+# Keep LF in the repository and in the working copy: shell scripts and
+# Docker files must work on the Pi (Linux) without conversion.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.wav binary
+*.mp3 binary

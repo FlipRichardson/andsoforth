@@ -8,4 +8,24 @@ Automatically generated English podcast episodes about scientific papers, hosted
 
 ## Status
 
-Concept done, renderer finished and tested. Next: milestone 1 (skeleton and script, steps 0 to 5).
+Concept done, renderer finished and tested. In progress: milestone 1 (skeleton and script, steps 0 to 5).
+
+## Local development (Windows)
+
+Requirements: Python 3.12, Docker Engine (here: inside WSL Ubuntu).
+
+```powershell
+# once
+<path-to-python3.12> -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e "backend[dev]"
+copy .env.example .env          # then fill in MISTRAL_API_KEY
+
+# database (PostgreSQL 16 with pgvector image)
+wsl docker compose up -d db
+
+# check the setup (never prints the key)
+.\.venv\Scripts\python.exe -m andsoforth doctor
+
+# tests (never call real APIs)
+.\.venv\Scripts\python.exe -m pytest backend
+```
