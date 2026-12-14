@@ -18,7 +18,7 @@ ocr:
 
 llm:
   max_validation_retries: 2   # Pydantic error goes back to Mistral
-  timeout_s: 300
+  timeout_s: 1200              # per call; long reasoning calls (fact check) take over 5 minutes
 
 length:
   plan_tolerance: 0.3         # the plan may deviate +-30 % from the profile length

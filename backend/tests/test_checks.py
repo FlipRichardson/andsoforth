@@ -107,3 +107,14 @@ def test_repeated_fact_across_body_segments():
     found = [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "repeated_fact"]
     assert [f.message for f in found] == [
         "F1 in 2 segments (S2.3, S2.5; S2b.2): say it once and refer back elsewhere"]
+
+
+def test_question_run():
+    s = clean_script()
+    for i in (1, 3, 5):        # Nora's turns S2.2, S2.4, S2.6 are all questions
+        s[1].turns[i].text = "And what about the next one, " + FILL + "?"
+    found = [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "question_run"]
+    assert [(f.where, f.message) for f in found] == [
+        ("S2.2", "Nora asks question after question (S2.2 onwards): an interview, not a conversation")]
+    s[1].turns[3].text = FILL + "."  # a statement in between breaks the run
+    assert not [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "question_run"]

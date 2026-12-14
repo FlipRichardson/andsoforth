@@ -10,7 +10,8 @@ State on 2026-12-14 (131 tests pass):
 
 1. **Done:** Chinchilla rerun from step 1 with brief 2.1, plan 2.1 and dialogue v2 (the owner chose step 1 over step 2, because brief v2 lacked the exceptions that plan 2.1 relies on). Previous outputs in `compare_v2/` in the episode folder. Findings: `docs/llm-notes.md`, entry of 2026-12-14. In short: the code-check findings dropped from 55 to 7 and the facts are more precise, but the script is short (82 %), repeats itself across segments, and S5/S6 are a question-and-answer quiz. These are whole-script problems, which is the editor's job.
 2. **Done (1.10) and run on Chinchilla:** editor in two passes and fact check (`11af0f2`). Result: 2,193 words (97 %), the why explained, the prediction lands, repetition partly fixed; findings in `docs/llm-notes.md`, entry "editor v1 and fact check v1". **The fact check v1 found nothing** although the editor introduced an invented cause (S4.11) and an overclaim ("at every budget", S4.13, S4.19), and the mini example still ignores the best option.
-   **Proposed next:** fact check v2 with a structured audit (every claim about the method, every generalisation and every example with a verdict, then the findings); test it on the current edited script alone (step 5 only, cheap), since the errors to catch are known. Then editor v1.1 (the core rule only in its planned places, no formulas in words, examples against the best alternative) and a rerun of steps 4 and 5.
+   **Fact check v2 done** (2026-12-15): structured audit of every claim; on the same edited script it found 5 valid problems (v1: none), including the straw-man example and both "at every budget" overclaims; corrections applied in `05_script.json`. Details in `docs/llm-notes.md`. A first attempt hung on the 300 s client timeout and was retried and billed several times; fixed (no retry after a read timeout, `timeout_s` 1,200).
+   **Ready, not run:** editor v1.1 (the one thing to remember in four places only, examples checked against every option, no formulas in words, at most two questions in a row, no invented "because", no claim beyond a caveat) and the code check `question_run`. **Waiting for the owner's OK** to rerun steps 4 and 5 on Chinchilla: `.\.venv\Scripts\python.exe -u -m andsoforth resume 20261213-chinchilla-6d62 --from-step 4`, about 460,000 tokens in (about 280,000 cached) and 170,000 out, about 30 minutes.
    **The owner should read** `data/episodes/20261213-chinchilla-6d62/review.md`: the first script worth rating.
 3. **Then 1.11 and 1.12:** script questions in `review.md`; real runs on BatchNorm and the owner's paper. Steps 0 to 2 cost about 3 calls plus OCR per paper (Chinchilla: 36 pages; the owner's paper has 10).
 
@@ -42,8 +43,8 @@ The owner judges content. Before each paid run: ask, state the expected cost, an
 | `brief.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
 | `plan.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
 | `dialogue.md` | 2 | v1 and v2 on Chinchilla |
-| `editor.md` | 1 | on Chinchilla |
-| `factcheck.md` | 1 | on Chinchilla (missed known errors) |
+| `editor.md` | 1.1 | v1 on Chinchilla; 1.1 not yet |
+| `factcheck.md` | 2 | v1 on Chinchilla (missed known errors); v2 on Chinchilla (5 valid findings) |
 
 Each prompt's header lists what changed and why; the evidence is in `docs/llm-notes.md`.
 
@@ -67,7 +68,7 @@ After the dialogue v2 run the plan was a list of edits; on the owner's request f
 ## Waiting for the owner
 
 - Reading and rating the Chinchilla script (`review.md`).
-- OK for fact check v2 and editor v1.1 (see "Next session").
+- OK for the rerun of steps 4 and 5 with editor v1.1 (see "Next session").
 - Review of config proposals (see `config/README.md`, section "Waiting for the owner's review"): banned-phrase proposals, Nora's pet phrase, card fields inferred from SPEC, arc shares of `briefing`, `deep_dive` and `debate`.
 - Pin a dated Mistral Large model ID? The API only reports `mistral-large-latest` (see `docs/llm-notes.md`).
 - Optional: read `data/episodes/20261213-chinchilla-6d62/review.md`.
@@ -100,6 +101,12 @@ Session 2026-12-14:
 | of which | Chinchilla brief 2.1 32,100 / 12,145; plan 2.1 11,953 / 13,308; dialogue v2 7 calls 273,833 / 72,335; editor notes 42,664 / 15,519; rewrite 8 calls 382,066 / 95,566; fact check 37,297 / 31,787 |
 | OCR pages, TTS characters | 0, 0 |
 | Scripts complete (step 5) | 1 (Chinchilla) |
+
+Session 2026-12-15:
+
+| What | Amount |
+|---|---|
+| LLM calls | fact check v2: 38,592 in (38,400 cached) / 62,379 out (51,215 reasoning); plus two or three stopped attempts of the same call, not logged (timeout bug) |
 
 ## Environment notes
 

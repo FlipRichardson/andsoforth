@@ -220,13 +220,30 @@ def _factcheck(ws: Workspace) -> list[str]:
         return []
     fc = load_factcheck(ws.factcheck)
     out = ["## Fact check (step 5)", "", f"**Method.** {fc.method_check}", ""]
+    if fc.audit:
+        verdicts: dict[str, int] = {}
+        for a in fc.audit:
+            verdicts[a.verdict] = verdicts.get(a.verdict, 0) + 1
+        out += [f"**Audit:** {len(fc.audit)} claims in {len({a.turn for a in fc.audit})} turns: "
+                + ", ".join(f"{n} {v}" for v, n in sorted(verdicts.items())) + ".", ""]
     if not fc.findings:
-        return out + ["No findings: nothing was corrected.", ""]
-    out += [f"{len(fc.findings)} findings, all applied to the final script:", ""]
-    for c in fc.findings:
-        out += [f"- **{c.turn}** ({c.kind}): {c.claim}", f"  - *Problem:* {c.problem}",
-                f"  - *Now:* {c.corrected_text}{_facts(c.fact_ids)}"]
-    return out + [""]
+        out += ["No findings: nothing was corrected.", ""]
+    else:
+        out += [f"{len(fc.findings)} findings, all applied to the final script:", ""]
+        for c in fc.findings:
+            out += [f"- **{c.turn}** ({c.kind}): {c.claim}", f"  - *Problem:* {c.problem}",
+                    f"  - *Now:* {c.corrected_text}{_facts(c.fact_ids)}"]
+        out.append("")
+    if fc.audit:
+        out += ["<details><summary>The whole audit</summary>", "", "| Turn | Claim | Category | Verdict | Evidence |",
+                "|---|---|---|---|---|"]
+        out += [f"| {a.turn} | {_cell(a.claim)} | {a.category} | {a.verdict} | {_cell(a.evidence)} |" for a in fc.audit]
+        out += ["", "</details>", ""]
+    return out
+
+
+def _cell(text: str) -> str:
+    return text.replace("|", "/").replace("\n", " ")
 
 
 def _editor_notes(ws: Workspace) -> list[str]:

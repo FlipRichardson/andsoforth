@@ -23,6 +23,7 @@ LEAD_SHARE_MIN_WORDS = 150   # below this, a segment's share says little (cold o
 # per hundred words in a segment.
 MAX_NUMBERS_PER_TURN = 2
 MAX_NUMBERS_PER_100_WORDS = 2.0
+MAX_QUESTION_RUN = 2         # a host's own turns in a segment that are questions, one after another
 
 VOXTRAL_TAG = re.compile(r"\[(?:emotion|pace)=[a-z_]+\]|\[(?:uh|um|sigh|breath|laugh)\]")
 BRACKETS = re.compile(r"[()\[\]{}]")
@@ -152,6 +153,20 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
         extra = [w for w in uses if w != last_where]
         if extra:
             add("sign_off", "episode", f"the catchphrase also appears in {', '.join(extra)}; only in the last turn")
+
+    # an interview instead of a conversation: one host's turns in a segment are questions, one after
+    # another (editor v1 on Chinchilla, S6: Nora asked eight questions in a row, Theo answered each)
+    for s in segments:
+        runs: dict[str, list[str]] = {}
+        for i, t in enumerate(s.turns, 1):
+            run = runs.setdefault(t.speaker, [])
+            if t.text.rstrip().endswith("?"):
+                run.append(f"{s.id}.{i}")
+                if len(run) == MAX_QUESTION_RUN + 1:
+                    add("question_run", run[0], f"{names.get(t.speaker, t.speaker)} asks question after question "
+                                                f"({run[0]} onwards): an interview, not a conversation")
+            else:
+                run.clear()
 
     # the same fact in two or more body segments: said again, or only referred back to? (dialogue v2:
     # the equal-scaling rule in five segments, Kaplan's schedule twice). Cold open and wrap-up repeat on

@@ -162,6 +162,13 @@ class MistralClient:
             last = attempt == self._max_attempts
             try:
                 resp = self._http.post(path, json=body, headers=headers)
+            except (httpx.ReadTimeout, httpx.WriteTimeout, httpx.RemoteProtocolError) as exc:
+                # The request reached Mistral, which may still be generating (and billing) the answer.
+                # Retrying would pay again for the same work: fail instead, so a resume decides.
+                # (2026-12-15: a fact check longer than the timeout was retried and paid several times.)
+                raise MistralError(f"no complete answer on {path} within {self._http.timeout.read} s "
+                                   f"({type(exc).__name__}); not retried, because the request may still be "
+                                   f"billed. Raise llm.timeout_s in config/pipeline.yaml if calls are this long.") from None
             except httpx.TransportError as exc:
                 if last:
                     raise MistralError(f"network error on {path}: {type(exc).__name__}") from None

@@ -2,6 +2,26 @@
 
 Findings from real calls. Newest first.
 
+## 2026-12-15: fact check v2 on the edited Chinchilla script (step 5 only)
+
+**Run:** 1 call, 38,592 tokens in (38,400 cached: the stopped attempts had reached Mistral, which confirms they were billed), 62,379 out (51,215 reasoning), 457 s. Above the old 300 s timeout, as suspected.
+
+**Audit:** 105 claims in 105 turns (every turn, not only the 82 with fact IDs): 100 correct, 4 misleading, 1 unsupported. The evidence column is specific (section, table, page, and the arithmetic worked out).
+
+**Findings (5), all applied:**
+- S3.21, the mini example: computed with the paper's fitted loss (A 3.151, B 2.991, all-on-data 2.885, constrained optimum about 0.34 billion parameters on 11.8 billion tokens, 2.823). Exactly the straw-man problem v1 missed. The correction is true but weakens the story ("from this under-trained start, putting all four times into data wins even more"): the example itself needs a better start, which is the editor's job (v1.1 rule).
+- S4.13 and S4.19, "at every budget": misleading against the curvature caveat (Section 3.4, Appendix E). Both corrected with the caveat.
+- S4.17: "once you exhaust fresh text, more tokens stop helping; that is why the authors only claim this below one epoch" is unsupported (the paper only states the scope). Valid, and new to me. The correction removes the analogy's break, a planned moment.
+- S6.14: "every new giant" on 300 billion tokens; the paper says "most" (LaMDA used 168 billion). Correct, if pedantic.
+
+**Not flagged:** S4.11 ("all three methods agree because each one matches the learning-rate cycle"). The audit cites each link in the paper (schedule matched in Approaches 1 and 2, Kaplan's fixed schedule a contributing cause). "Agree because" is a stretch, but defensible; a judgment call, not a clear miss.
+
+**Lessons:** the structured audit turned a clean bill (v1: 0 findings) into a precise check (3 of the 4 problems I had flagged plus 2 valid ones I had not). A correction can only patch a turn: where a planned moment is wrong at its root (the example's start, the analogy's break), the fact is corrected but the moment suffers. Those must be right in the editor.
+
+## 2026-12-15: timeouts were retried and paid again
+
+The first run of fact check v2 hung for 12 minutes and was stopped by hand. Cause: the client's timeout was 300 s and every transport error, read timeouts included, was retried up to six times. Fact check v1 already took 279 s; v2 writes a full audit, so each attempt ran into the timeout and was sent again. Mistral most likely bills each attempt (the request arrived and was being generated). Nothing was logged, because the call log is written only when an answer arrives, so the exact cost is unknown: probably two or three attempts of about 34,000 tokens in, plus whatever was generated. **Fix:** a read or write timeout and a dropped connection are no longer retried (only failures before the request reaches Mistral are), and `llm.timeout_s` is 1,200 s. Run long steps with `python -u` so the log shows progress.
+
 ## 2026-12-14: editor v1 and fact check v1 on Chinchilla (steps 4 and 5)
 
 **Run:** 10 calls, no validation error. Notes 42,664 in / 15,519 out (151 s); 7 rewrites plus 1 length retry (S5: 21,451 out, then 14,179) 382,066 in / 95,566 out; fact check 37,297 in / 31,787 out (279 s). Total 462,027 in (281,088 cached), 142,872 out (132,349 reasoning), about 21 minutes. Input was above the estimate: the notes call and the first two rewrites got **no cache hits** although they share a 40,000-token prefix (the same in step 3: S1 and S2 uncached, cached from S3 on). Mistral's cache seems to need a warm-up of a call or two.

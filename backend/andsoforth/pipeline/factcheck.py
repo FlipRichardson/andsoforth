@@ -1,19 +1,33 @@
 """Step 5: fact check with corrections (SPEC 4, step 5). Temperature 0.
 
 One call with the paper (main text and appendix), the brief and the edited
-script with turn addresses (S3.4) and fact IDs. The result is a check of
-the method's description and a list of findings (turn, claim, problem,
-kind, corrected text of the whole turn), applied in code: the turn's text
-and fact IDs are replaced, the speaker stays. Corrections are local, so a
-list is the right form here (unlike the editor, step 4).
+script with turn addresses (S3.4) and fact IDs. The result has three
+parts, in this order:
+- audit: every claim about the paper, turn by turn, with its evidence and
+  a verdict. Every turn with fact IDs must be audited (checked in code), so
+  the model cannot stop after a general impression. Version 1 had no audit
+  and returned no findings on a script with three known errors.
+- method_check: is the method described correctly and completely?
+- findings: one per turn with a claim that is not "correct", with the
+  corrected text of the whole turn, applied in code: the turn's text and
+  fact IDs are replaced, the speaker stays. Corrections are local, so a
+  list is the right form here (unlike the editor, step 4).
 
-Hard rules (validation error -> back to the model): the turn exists, at
-most one finding per turn, fact IDs from the brief, a correction of the
-last turn still ends with the catchphrase.
+Code also marks turns for special attention in the prompt: absolute words
+("every", "always", "strictly") to check against the paper's caveats, and
+stated causes ("because", "that is why") to check against the paper's
+reasons.
+
+Hard rules (validation error -> back to the model): audited and corrected
+turns exist, every turn with fact IDs is audited, a finding for exactly the
+turns with a claim that is not correct, at most one finding per turn, fact
+IDs from the brief, a correction of the last turn still ends with the
+catchphrase.
 
 Output: 05_factcheck.json (the report), 05_script.json (the final script,
 Dialogue format).
 """
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationInfo, model_validator
@@ -37,6 +51,23 @@ from .runner import RunContext
 from .workspace import read_json, write_json
 
 
+Verdict = Literal["correct", "wrong", "misleading", "imprecise", "unsupported"]
+ABSOLUTE = re.compile(r"\b(?:every|always|never|uniformly|strictly|everywhere|everything|proves?|proven|guarantees?|"
+                      r"without exception|in all cases|any (?:budget|scale|size))\b", re.IGNORECASE)
+CAUSE = re.compile(r"\b(?:because|that is why|that's why|which is why|the reason|due to|thanks to|caused? by)\b",
+                   re.IGNORECASE)
+
+
+class ClaimCheck(BaseModel):
+    turn: str = Field(description="The turn's address, e.g. S3.4")
+    claim: str = Field(description="One claim the turn makes about the paper, in a few words")
+    category: Literal["number", "result", "method", "cause", "generalisation", "example", "term", "attribution",
+                      "other"]
+    evidence: str = Field(description="Where the paper supports or contradicts it (section, table, page), or the "
+                                      "arithmetic, worked out")
+    verdict: Verdict
+
+
 class Correction(BaseModel):
     turn: str = Field(description="The turn's address, e.g. S3.4")
     claim: str = Field(description="What the turn claims, quoted or summarised")
@@ -48,6 +79,7 @@ class Correction(BaseModel):
 
 
 class FactCheck(BaseModel):
+    audit: list[ClaimCheck] = Field(description="Every claim about the paper, turn by turn, in script order")
     method_check: str = Field(description="Is the method described correctly and completely enough to rebuild "
                                           "it in your head? Two to four sentences")
     findings: list[Correction]
@@ -58,6 +90,21 @@ class FactCheck(BaseModel):
         if not ctx:
             return self
         errors = []
+        audited = {a.turn for a in self.audit}
+        unknown_turns = sorted(audited - ctx["turns"])
+        if unknown_turns:
+            errors.append(f"audit: no such turns {unknown_turns} (turns are addressed like S3.4)")
+        missing = [t for t in ctx.get("must_audit", []) if t not in audited]
+        if missing:
+            errors.append(f"audit: these turns carry fact IDs and must be audited: {', '.join(missing)}")
+        flagged = {a.turn for a in self.audit if a.verdict != "correct"}
+        found = {c.turn for c in self.findings}
+        if flagged - found:
+            errors.append(f"findings: a claim in {', '.join(sorted(flagged - found))} is not correct in the audit, "
+                          f"so each needs a finding with a corrected text")
+        if found - flagged:
+            errors.append(f"findings: {', '.join(sorted(found - flagged))} has no claim marked as not correct in "
+                          f"the audit; audit it first")
         seen = set()
         for c in self.findings:
             if c.turn not in ctx["turns"]:
@@ -74,6 +121,18 @@ class FactCheck(BaseModel):
         if errors:
             raise ValueError("; ".join(errors))
         return self
+
+
+def attention(addressed: list[tuple[str, Turn]]) -> dict[str, list[str]]:
+    """Turns worth a second look: absolute words and stated causes, with the words found."""
+    def marks(rx):
+        out = []
+        for where, t in addressed:
+            words = sorted({m.group().lower() for m in rx.finditer(t.text)})
+            if words:
+                out.append(f"{where} ({', '.join(words)})")
+        return out
+    return {"absolute_turns": marks(ABSOLUTE), "cause_turns": marks(CAUSE)}
 
 
 def load_factcheck(path) -> FactCheck:
@@ -101,19 +160,28 @@ def run(ctx: RunContext) -> None:
     briefs = {n: load_brief(ctx.ws.brief(n)) for n in s.source_numbers}
     names = host_names(cfg)
     turns = [f"{seg.id}.{i}" for seg in script.segments for i in range(1, len(seg.turns) + 1)]
+    addressed = [(f"{seg.id}.{i}", t) for seg in script.segments for i, t in enumerate(seg.turns, 1)]
+    must_audit = [w for w, t in addressed if t.fact_ids]
 
     check = chat_json(
         ctx.client, FactCheck,
         render("factcheck", **show_context(ctx), papers=paper_context(ctx),
                briefs=[{"n": n, "json": dumps(b)} for n, b in briefs.items()],
-               script=numbered_script(script.segments, names), signoff_name=names[plan.signoff_by]),
+               script=numbered_script(script.segments, names), signoff_name=names[plan.signoff_by],
+               must_audit=must_audit, **attention(addressed)),
         step="factcheck", model=cfg.pipeline.model_for("factcheck"),
         temperature=cfg.pipeline.temperature_for("factcheck"), log=ctx.log,
         max_retries=cfg.pipeline.llm.max_validation_retries,
         context={"turns": set(turns), "last_turn": turns[-1], "catchphrase": cfg.show.catchphrase,
+                 "must_audit": must_audit,
                  "fact_ids": {f.id for b in briefs.values() for f in b.facts}},
     )
     final = apply_corrections(script, check)
+    verdicts = {}
+    for a in check.audit:
+        verdicts[a.verdict] = verdicts.get(a.verdict, 0) + 1
+    ctx.say(f"  audit: {len(check.audit)} claims in {len({a.turn for a in check.audit})} turns ("
+            + ", ".join(f"{n} {v}" for v, n in sorted(verdicts.items())) + ")")
     kinds = {}
     for c in check.findings:
         kinds[c.kind] = kinds.get(c.kind, 0) + 1
@@ -123,4 +191,4 @@ def run(ctx: RunContext) -> None:
     write_json(ctx.ws.script, final)
 
 
-__all__ = ["Correction", "FactCheck", "apply_corrections", "load_factcheck", "run"]
+__all__ = ["ClaimCheck", "Correction", "FactCheck", "apply_corrections", "attention", "load_factcheck", "run"]

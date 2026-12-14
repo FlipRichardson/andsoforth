@@ -44,7 +44,21 @@ def test_notes_must_cover_the_plan_in_order():
 
 def _check_ctx():
     return {"turns": {"S1.1", "S1.2", "S2.1"}, "last_turn": "S2.1", "catchphrase": CATCH,
-            "fact_ids": {"F1", "F2"}}
+            "fact_ids": {"F1", "F2"}, "must_audit": ["S1.1", "S2.1"]}
+
+
+def _audit(turn, verdict="correct"):
+    return {"turn": turn, "claim": "a claim", "category": "result", "evidence": "Table 1, page 2",
+            "verdict": verdict}
+
+
+def _check(findings, audit=None):
+    """A fact check whose audit covers the required turns and flags exactly the findings' turns."""
+    if audit is None:
+        flagged = {f["turn"] for f in findings}
+        audit = [_audit(t, "wrong" if t in flagged else "correct")
+                 for t in dict.fromkeys(["S1.1", "S2.1", *flagged])]
+    return {"audit": audit, "method_check": "Fine.", "findings": findings}
 
 
 def _finding(turn, text="Corrected words here.", facts=("F1",)):
@@ -52,15 +66,29 @@ def _finding(turn, text="Corrected words here.", facts=("F1",)):
             "kind": "wrong", "corrected_text": text, "fact_ids": list(facts)}
 
 
-@pytest.mark.parametrize("findings,message", [
-    ([_finding("S9.1")], "S9.1: no such turn"),
-    ([_finding("S1.1"), _finding("S1.1")], "more than one finding"),
-    ([_finding("S1.2", facts=("F7",))], "unknown fact IDs"),
-    ([_finding("S2.1", text="That is all, goodbye.")], "must still end with"),
+@pytest.mark.parametrize("answer,message", [
+    (_check([_finding("S9.1")]), "S9.1: no such turn"),
+    (_check([_finding("S1.1"), _finding("S1.1")]), "more than one finding"),
+    (_check([_finding("S1.2", facts=("F7",))]), "unknown fact IDs"),
+    (_check([_finding("S2.1", text="That is all, goodbye.")]), "must still end with"),
+    (_check([], audit=[_audit("S1.1")]), "must be audited: S2.1"),
+    (_check([], audit=[_audit("S1.1"), _audit("S2.1", "imprecise")]), "S2.1 is not correct in the audit"),
+    (_check([_finding("S1.2")], audit=[_audit("S1.1"), _audit("S2.1")]), "S1.2 has no claim marked"),
+    (_check([], audit=[_audit("S1.1"), _audit("S2.1"), _audit("S7.7")]), "audit: no such turns"),
 ])
-def test_factcheck_rules(findings, message):
+def test_factcheck_rules(answer, message):
     with pytest.raises(ValidationError, match=message):
-        FactCheck.model_validate({"method_check": "Fine.", "findings": findings}, context=_check_ctx())
+        FactCheck.model_validate(answer, context=_check_ctx())
+
+
+def test_valid_factcheck_and_attention_marks():
+    assert FactCheck.model_validate(_check([_finding("S1.2")]), context=_check_ctx())
+    from andsoforth.pipeline.dialogue import Turn
+    from andsoforth.pipeline.factcheck import attention
+    marks = attention([("S4.11", Turn(speaker="theo", text="They agree because the schedule matches.", fact_ids=[])),
+                       ("S4.13", Turn(speaker="theo", text="It is optimal at every budget, always.", fact_ids=[])),
+                       ("S4.14", Turn(speaker="nora", text="All three land at one half.", fact_ids=[]))])
+    assert marks == {"absolute_turns": ["S4.13 (always, every)"], "cause_turns": ["S4.11 (because)"]}
 
 
 def test_apply_corrections_keeps_speaker_and_recounts():
@@ -68,7 +96,7 @@ def test_apply_corrections_keeps_speaker_and_recounts():
         "id": "S1", "part": "key_idea", "title": "T", "lead": "nora", "word_budget": 10, "words": 6,
         "turns": [{"speaker": "nora", "text": "one two three", "fact_ids": ["F1"]},
                   {"speaker": "theo", "text": "four five six", "fact_ids": []}]}]})
-    check = FactCheck.model_validate({"method_check": "Fine.", "findings": [_finding("S1.2", facts=("F2",))]})
+    check = FactCheck.model_validate(_check([_finding("S1.2", facts=("F2",))]))
     out = apply_corrections(draft, check)
     t = out.segments[0].turns[1]
     assert (t.speaker, t.text, t.fact_ids) == ("theo", "Corrected words here.", ["F2"])
@@ -128,15 +156,19 @@ def test_steps_4_and_5(committed_db, episode, tmp_path):  # noqa: F811
     assert "Nora has the last turn" in rewrite_reqs[4].messages[1]["content"]
     assert "short greeting" in rewrite_reqs[0].messages[1]["content"]  # S2 follows the jingle
 
-    # The fact check: the first answer names a turn that does not exist -> back to the model.
+    # The fact check: the first answer audits too few turns -> back to the model.
     last_turn = f"S6.{len(by_id['S6'].turns)}"
     fixed_last = f"So grow both together, {CATCH}."
+    with_facts = [f"{s.id}.{i}" for s in edited.segments for i, t in enumerate(s.turns, 1) if t.fact_ids]
+    flagged = {"S3.2": "wrong", last_turn: "imprecise"}
+    audit = [_audit(t, flagged.get(t, "correct")) for t in dict.fromkeys(with_facts + list(flagged))]
     client.add("factcheck",
-               {"method_check": "Fine.", "findings": [_finding("S9.1")]},
-               {"method_check": "The mechanism is right; the why is clear.",
+               {"audit": audit[:1], "method_check": "Fine.", "findings": []},
+               {"audit": audit, "method_check": "The mechanism is right; the why is clear.",
                 "findings": [_finding("S3.2", text="They found the split is about even."),
                              {**_finding(last_turn, text=fixed_last), "kind": "imprecise"}]})
     run(to_step=5)
+    assert "must be audited" in client.requests_for("factcheck")[1].messages[-1]["content"]
 
     final = load_dialogue(ws.script)
     assert final.segments[2].turns[1].text == "They found the split is about even."
@@ -145,6 +177,7 @@ def test_steps_4_and_5(committed_db, episode, tmp_path):  # noqa: F811
     assert len(load_factcheck(ws.factcheck).findings) == 2
     fc_user = client.requests_for("factcheck")[0].messages[1]["content"]
     assert "<paper" in fc_user and "<script>" in fc_user and "S3.2 " in fc_user
+    assert f"each needs at least one audit entry: {', '.join(with_facts)}" in fc_user
     with session_scope(committed_db) as s:
         ep = s.get(Episode, episode)
         assert ep.status == "finished" and ep.finished_at is not None and ep.current_step == 5
@@ -154,6 +187,8 @@ def test_steps_4_and_5(committed_db, episode, tmp_path):  # noqa: F811
     write_review(ws)
     review = ws.review.read_text(encoding="utf-8")
     for text in ("## Script (final, step 5)", "## Fact check (step 5)", "**S3.2** (wrong)", "<sub>*corrected*</sub>",
+                 f"**Audit:** {len(audit)} claims in {len(audit)} turns: {len(audit) - 2} correct, 1 imprecise, 1 wrong.",
+                 "<summary>The whole audit</summary>",
                  "## Editor's notes (step 4)", "### S1 (keep)", "## Draft (dialogue, step 3)", "kept as drafted",
                  "Editor, S3: marked keep", "Code checks on the script (final, step 5"):
         assert text in review, text
@@ -164,7 +199,7 @@ def test_steps_4_and_5(committed_db, episode, tmp_path):  # noqa: F811
     for path in (ws.edited, ws.edited_segments_dir / "S6.json", ws.factcheck, ws.script):
         path.unlink()
     client.add("rewrite", s6)
-    client.add("factcheck", {"method_check": "Fine.", "findings": []})
+    client.add("factcheck", {"audit": [_audit(t) for t in with_facts], "method_check": "Fine.", "findings": []})
     run(to_step=5)
     assert len(client.requests_for("editor")) == 2 and len(client.requests_for("rewrite")) == 6
     assert load_dialogue(ws.script).segments[2].turns[1].text == by_id["S3"].turns[1].text  # nothing corrected

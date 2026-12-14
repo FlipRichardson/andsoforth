@@ -79,6 +79,20 @@ def test_network_errors_are_retried():
     assert len(sleeps) == 1
 
 
+def test_read_timeout_is_not_retried():
+    """The request reached Mistral, which may still bill the answer: a retry would pay twice."""
+    calls = {"n": 0}
+
+    def handler(request):
+        calls["n"] += 1
+        raise httpx.ReadTimeout("slow", request=request)
+
+    client, sleeps = _client(handler)
+    with pytest.raises(MistralError, match="not retried"):
+        client.chat(REQ)
+    assert calls["n"] == 1 and sleeps == []
+
+
 def test_client_error_is_not_retried_and_hides_key():
     client, sleeps = _client(lambda r: httpx.Response(400, text='{"message": "bad schema"}'))
     with pytest.raises(MistralError) as exc:
