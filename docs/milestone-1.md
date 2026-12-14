@@ -9,8 +9,9 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 State on 2026-12-14 (131 tests pass):
 
 1. **Done:** Chinchilla rerun from step 1 with brief 2.1, plan 2.1 and dialogue v2 (the owner chose step 1 over step 2, because brief v2 lacked the exceptions that plan 2.1 relies on). Previous outputs in `compare_v2/` in the episode folder. Findings: `docs/llm-notes.md`, entry of 2026-12-14. In short: the code-check findings dropped from 55 to 7 and the facts are more precise, but the script is short (82 %), repeats itself across segments, and S5/S6 are a question-and-answer quiz. These are whole-script problems, which is the editor's job.
-2. **Built (1.10), not run on real data yet:** editor in two passes (notes, then rewrite per segment) and fact check with corrections; `review.md` shows the final script, the fact-check report, the editor's notes and the folded draft. The owner chose the rewrite over a list of edits ("best results").
-   **Waiting for the owner's OK:** the paid test on Chinchilla, `.\.venv\Scripts\python.exe -m andsoforth resume 20261213-chinchilla-6d62` (steps 3 and earlier are done, so it runs 4 and 5). Expected: 1 notes call, up to 7 rewrite calls (fewer for segments marked keep, more for length retries), 1 fact-check call; about 330,000 to 420,000 tokens in (most of it cached) and 100,000 to 160,000 out. Afterwards compare `review.md` with the draft and note the findings in `docs/llm-notes.md`.
+2. **Done (1.10) and run on Chinchilla:** editor in two passes and fact check (`11af0f2`). Result: 2,193 words (97 %), the why explained, the prediction lands, repetition partly fixed; findings in `docs/llm-notes.md`, entry "editor v1 and fact check v1". **The fact check v1 found nothing** although the editor introduced an invented cause (S4.11) and an overclaim ("at every budget", S4.13, S4.19), and the mini example still ignores the best option.
+   **Proposed next:** fact check v2 with a structured audit (every claim about the method, every generalisation and every example with a verdict, then the findings); test it on the current edited script alone (step 5 only, cheap), since the errors to catch are known. Then editor v1.1 (the core rule only in its planned places, no formulas in words, examples against the best alternative) and a rerun of steps 4 and 5.
+   **The owner should read** `data/episodes/20261213-chinchilla-6d62/review.md`: the first script worth rating.
 3. **Then 1.11 and 1.12:** script questions in `review.md`; real runs on BatchNorm and the owner's paper. Steps 0 to 2 cost about 3 calls plus OCR per paper (Chinchilla: 36 pages; the owner's paper has 10).
 
 The owner judges content. Before each paid run: ask, state the expected cost, and report the actual tokens afterwards.
@@ -29,7 +30,7 @@ The owner judges content. Before each paid run: ask, state the expected cost, an
 | 1.7 | Steps 1 and 2: brief and plan (prompts, schemas, sign-off rule) | done (`79f28ef`, `6d8b1ea`); v2 after a critical review of the first real run (`82756ca`), v2.1 (`9209142`, run on Chinchilla 2026-12-14) |
 | 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | done (`0209ef1`); v1 on Chinchilla: correct and on length, but a recital; v2 (`4bb35b7`) on Chinchilla 2026-12-14: clean by the code checks, but short and repetitive across segments |
 | 1.9 | Code checks (SPEC 5), plus em dashes | done (`678b85c`, `48bb7ce`, `4bb35b7`): `pipeline/checks.py`, shown in `review.md`; thresholds to be tuned on real scripts |
-| 1.10 | Steps 4 and 5: editor (notes, then rewrite per segment), fact check with corrections; repeated-fact checks | built 2026-12-14, tested with the fake client; paid test on Chinchilla open |
+| 1.10 | Steps 4 and 5: editor (notes, then rewrite per segment), fact check with corrections; repeated-fact checks | done (`11af0f2`); on Chinchilla 2026-12-14: editor good, fact check v1 missed three known errors |
 | 1.11 | `review.md` per episode with listening/reading questions | brief, plan, script, fact-check report, editor's notes and draft done; questions for the script open |
 | 1.12 | Real runs: Chinchilla, BatchNorm, third paper; report tokens and OCR pages | open (Chinchilla through step 3 once) |
 
@@ -41,14 +42,14 @@ The owner judges content. Before each paid run: ask, state the expected cost, an
 | `brief.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
 | `plan.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
 | `dialogue.md` | 2 | v1 and v2 on Chinchilla |
-| `editor.md` | 1 | no |
-| `factcheck.md` | 1 | no |
+| `editor.md` | 1 | on Chinchilla |
+| `factcheck.md` | 1 | on Chinchilla (missed known errors) |
 
 Each prompt's header lists what changed and why; the evidence is in `docs/llm-notes.md`.
 
 ## Episodes
 
-- `20261213-chinchilla-6d62` (`data/inbox/ml/chinchilla.pdf`): status `stopped` after step 3. Files: brief 2.1, plan 2.1, dialogue v2 (`03_dialogue.json`, segments in `03_segments/`), `review.md` with script checks, plan checks, questions, script, plan and brief. Earlier versions in the episode folder: `compare_v1/` (brief and plan v1), `compare_v2/` (brief v2, plan v2, dialogue v1 and their `review.md`).
+- `20261213-chinchilla-6d62` (`data/inbox/ml/chinchilla.pdf`): status `finished` (through step 5). Files: brief 2.1, plan 2.1, dialogue v2 (`03_dialogue.json`, segments in `03_segments/`), editor notes and rewrite (`04_notes.json`, `04_segments/`, `04_edited.json`), fact check (`05_factcheck.json`, `05_script.json`), `review.md` with script checks, plan checks, questions, script, plan and brief. Earlier versions in the episode folder: `compare_v1/` (brief and plan v1), `compare_v2/` (brief v2, plan v2, dialogue v1 and their `review.md`).
 - Not created yet: BatchNorm (`data/inbox/ml/batchnorm.pdf`) and the owner's paper (`data/inbox/ml/Solar RRL - 2022 - Kunze - Contactless Inline IV Measurement of Solar Cells Using an Empirical Model-1.pdf`, 10 pages, two columns, no appendix, channel `ml`: the core is a CNN). Create with `.\.venv\Scripts\python.exe -m andsoforth run <pdf> --to-step 2` (or further).
 
 ## 1.10 as built (owner's decision 2026-12-14)
@@ -65,7 +66,8 @@ After the dialogue v2 run the plan was a list of edits; on the owner's request f
 
 ## Waiting for the owner
 
-- OK for the paid test of steps 4 and 5 on Chinchilla (see "Next session").
+- Reading and rating the Chinchilla script (`review.md`).
+- OK for fact check v2 and editor v1.1 (see "Next session").
 - Review of config proposals (see `config/README.md`, section "Waiting for the owner's review"): banned-phrase proposals, Nora's pet phrase, card fields inferred from SPEC, arc shares of `briefing`, `deep_dive` and `debate`.
 - Pin a dated Mistral Large model ID? The API only reports `mistral-large-latest` (see `docs/llm-notes.md`).
 - Optional: read `data/episodes/20261213-chinchilla-6d62/review.md`.
@@ -94,9 +96,10 @@ Session 2026-12-14:
 
 | What | Amount |
 |---|---|
-| LLM calls | 9: 317,886 tokens in (191,488 cached) and 97,788 out (81,432 reasoning) |
-| of which | Chinchilla brief 2.1 32,100 / 12,145; plan 2.1 11,953 / 13,308; dialogue v2 7 calls 273,833 / 72,335 |
-| OCR pages, TTS characters, episodes | 0, 0, 0 complete |
+| LLM calls | 19: 779,913 tokens in (472,576 cached) and 240,660 out (213,781 reasoning) |
+| of which | Chinchilla brief 2.1 32,100 / 12,145; plan 2.1 11,953 / 13,308; dialogue v2 7 calls 273,833 / 72,335; editor notes 42,664 / 15,519; rewrite 8 calls 382,066 / 95,566; fact check 37,297 / 31,787 |
+| OCR pages, TTS characters | 0, 0 |
+| Scripts complete (step 5) | 1 (Chinchilla) |
 
 ## Environment notes
 

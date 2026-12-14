@@ -2,6 +2,34 @@
 
 Findings from real calls. Newest first.
 
+## 2026-12-14: editor v1 and fact check v1 on Chinchilla (steps 4 and 5)
+
+**Run:** 10 calls, no validation error. Notes 42,664 in / 15,519 out (151 s); 7 rewrites plus 1 length retry (S5: 21,451 out, then 14,179) 382,066 in / 95,566 out; fact check 37,297 in / 31,787 out (279 s). Total 462,027 in (281,088 cached), 142,872 out (132,349 reasoning), about 21 minutes. Input was above the estimate: the notes call and the first two rewrites got **no cache hits** although they share a 40,000-token prefix (the same in step 3: S1 and S2 uncached, cached from S3 on). Mistral's cache seems to need a warm-up of a call or two.
+
+**Notes (pass 1):** good. The diagnosis matched the critical reading almost point for point: repetition with places (rule in four segments, Kaplan twice, 300 billion tokens four times), the quiz runs in S5/S6, the filler lines, the missing "why" in S3, the defused prediction, five segments under budget. All seven segments marked "rewrite". One error: it called the all-size option "the best alternative" for the mini example (it is the worst of the three).
+
+**Rewrite (pass 2), better than the draft:**
+- Length 2,193 words for 2,253 (97 %, 14.6 minutes; draft 82 %). Every segment within 90 to 115 % (S5 after one retry).
+- The "why" is there: at the optimum an extra parameter and an extra token buy the same loss reduction; with similar fitted exponents both optimal exponents come out near one half (S3.9, S4.5, S4.9).
+- The prediction lands: Theo commits ("I would go all in on the bigger model. Parameters always win.") before the arithmetic.
+- Kaplan's schedule is explained once (S2) and referred back to in S4.1 ("that fixed-schedule flaw we covered"). The 300-billion habit no longer repeated.
+- The disagreement in S5 is argued over several turns on both sides, with the paper's own limitation; the "old mistake" logic error is gone; S6 adds useful ratios (seven and seventeen times Gopher's compute, both correct).
+- Code checks: 1 long turn, 1 turn with three numbers, 4 segments with dense numbers (S3: 23 in 381 words), 1 talk-share finding (S7, Nora 72 %).
+
+**Rewrite, still wrong or weak:**
+- **New errors made by the editor:** S4.11 "all three of their methods agree because each one matches the learning-rate cycle to the actual token count" (an invented cause); S4.13 and S4.19 "the equal split is the optimum at every budget" (an overclaim against the curvature caveat said in S5; the editor prompt forbids exactly this).
+- **The mini example still ignores the all-data option** (1B on 4B tokens wins by more than B), and "doubling data beats doubling size" does not describe A against B.
+- **The rule is still said too often:** S3.9, S4.10, S4.13, S4.19 to S4.20, S6.15, S7.9; "double the brain, double the books" twice. The repeated_fact check still lists 12 facts.
+- **S6 is still half a quiz:** Nora asks seven questions in a row, Theo answers each.
+- Smaller: a formula read in words (S4.9, "the data exponent over their sum"); "Monday" three times (S2.14, S5.17, S6.1); S3.6 Theo's halving question is left unanswered; BIG-bench called "closed-book tasks" (S5.4); little humour for banter `playful`.
+
+**Fact check v1 failed:** 0 findings after 31,524 reasoning tokens, although three of its explicit targets occur (the invented cause in S4.11, "at every budget", the example without the best alternative). Its method check even praises the explanation. Likely causes: "An empty list of findings is a good result" invites a clean bill; a free-form list lets the model stop after a general impression instead of going through the claims.
+
+**Lessons:**
+1. The two-pass editor works: notes are specific and right, and the rewrite follows them (length, why, prediction, reference back). It is the biggest quality step so far.
+2. A rewrite introduces new errors, as expected; the fact check must catch them, and v1 does not. It needs a structured audit: list every claim about the method, every generalisation and every example with a verdict, then the findings.
+3. Repetition of the core rule needs a sharper rule in the editor: say it in the planned places only (hint, worked out, interim summary, wrap-up), nowhere else.
+
 ## 2026-12-14: Chinchilla from step 1, brief 2.1, plan 2.1, dialogue v2
 
 **Run:** 9 calls, none rejected, no retry. Input 317,886 tokens (191,488 cached), output 97,788 (81,432 reasoning). Brief 32,100 / 12,145 (116 s); plan 11,953 / 13,308 (126 s); dialogue 7 calls 273,833 / 72,335 (616 s in total). The previous outputs are in `compare_v2/` in the episode folder.
