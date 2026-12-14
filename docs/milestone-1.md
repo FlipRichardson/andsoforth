@@ -6,14 +6,26 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 ## Next session: start here
 
-State on 2026-12-14 (131 tests pass):
+State at the end of session 2026-12-14/15 (all committed, last commit `29aebaf` plus this handover; 138 tests pass; nothing pushed):
 
-1. **Done:** Chinchilla rerun from step 1 with brief 2.1, plan 2.1 and dialogue v2 (the owner chose step 1 over step 2, because brief v2 lacked the exceptions that plan 2.1 relies on). Previous outputs in `compare_v2/` in the episode folder. Findings: `docs/llm-notes.md`, entry of 2026-12-14. In short: the code-check findings dropped from 55 to 7 and the facts are more precise, but the script is short (82 %), repeats itself across segments, and S5/S6 are a question-and-answer quiz. These are whole-script problems, which is the editor's job.
-2. **Done (1.10) and run on Chinchilla:** editor in two passes and fact check (`11af0f2`). Result: 2,193 words (97 %), the why explained, the prediction lands, repetition partly fixed; findings in `docs/llm-notes.md`, entry "editor v1 and fact check v1". **The fact check v1 found nothing** although the editor introduced an invented cause (S4.11) and an overclaim ("at every budget", S4.13, S4.19), and the mini example still ignores the best option.
-   **Fact check v2 done** (2026-12-15): structured audit of every claim; on the same edited script it found 5 valid problems (v1: none), including the straw-man example and both "at every budget" overclaims; corrections applied in `05_script.json`. Details in `docs/llm-notes.md`. A first attempt hung on the 300 s client timeout and was retried and billed several times; fixed (no retry after a read timeout, `timeout_s` 1,200).
-   **Ready, not run:** editor v1.1 (the one thing to remember in four places only, examples checked against every option, no formulas in words, at most two questions in a row, no invented "because", no claim beyond a caveat) and the code check `question_run`. **Waiting for the owner's OK** to rerun steps 4 and 5 on Chinchilla: `.\.venv\Scripts\python.exe -u -m andsoforth resume 20261213-chinchilla-6d62 --from-step 4`, about 460,000 tokens in (about 280,000 cached) and 170,000 out, about 30 minutes.
-   **The owner should read** `data/episodes/20261213-chinchilla-6d62/review.md`: the first script worth rating.
-3. **Then 1.11 and 1.12:** script questions in `review.md`; real runs on BatchNorm and the owner's paper. Steps 0 to 2 cost about 3 calls plus OCR per paper (Chinchilla: 36 pages; the owner's paper has 10).
+**Where Chinchilla stands.** `20261213-chinchilla-6d62` is `finished` through step 5. Its `review.md` holds the current best script: brief 2.1, plan 2.1, dialogue v2, editor v1 (two passes), fact check v2 (5 corrections applied and marked *corrected*). 2,188 words, about 14.6 minutes. Earlier versions in the episode folder: `compare_v1/`, `compare_v2/` (dialogue v1), `compare_fc_v1/` (the fact check v1 result).
+
+**What happened this session** (details and evidence in `docs/llm-notes.md`, newest entries first):
+1. Rerun from step 1 with brief 2.1, plan 2.1, dialogue v2: clean by the code checks, but 82 % of the length, repetitive across segments, partly a quiz.
+2. Built 1.10, the editor in two passes (notes on the whole draft, then a rewrite per segment), on the owner's request for the best results rather than a list of edits. On Chinchilla: 97 % of the length, the why explained, the prediction lands; but the rewrite introduced overclaims.
+3. Fact check v1 found nothing; v2 (structured audit of every claim, coverage checked in code) found 5 valid problems on the same script.
+4. Bug fixed: the client retried read timeouts, so the long fact check was sent and billed several times; now no retry after a timeout, and `timeout_s` is 1,200.
+
+**Next, in this order:**
+1. **The owner reads and rates** `data/episodes/20261213-chinchilla-6d62/review.md` (the script, the fact-check report, the editor's notes). His notes on tone, hosts and depth go into the editor prompt before any further tuning.
+2. **Rerun steps 4 and 5 with editor v1.1** (built, not run; waiting for the owner's OK). First copy the current `04_notes.json`, `04_segments/`, `04_edited.json`, `05_factcheck.json`, `05_script.json` and `review.md` to `compare_v3/` in the episode folder. Then, from the repo root:
+   `.\.venv\Scripts\python.exe -u -m andsoforth resume 20261213-chinchilla-6d62 --from-step 4`
+   Expected about 10 calls, about 460,000 tokens in (about 280,000 cached) and 170,000 out, about 30 minutes. Compare with `compare_v3/`: does the one thing to remember appear only in its four places, does the worked example hold against every option (start near the optimum, not one token per parameter), is the analogy's break still there after the fact check, are S2/S3/S6 free of question runs (code check `question_run`), any new overclaims?
+3. **Then 1.11 and 1.12:** reading questions for the script in `review.md`; real runs on BatchNorm and the owner's paper (create with `.\.venv\Scripts\python.exe -u -m andsoforth run <pdf>`; all steps 0 to 5 cost roughly 20 calls, about 850,000 tokens in, half of it cached, and 270,000 out, plus OCR).
+
+**Open questions for the owner** (see also "Waiting for the owner" below): the config proposals in `config/README.md`, pinning a dated Mistral Large model ID.
+
+**Known weak spots to watch:** the plan still ignores "about three numbers per segment" (S5 has 20 in its key points); the dialogue step writes short (82 %), which the editor now makes up; humour is thin for banter `playful`; the fact check's corrections can damage a planned moment (they patch one turn), so moments must be right in the editor.
 
 The owner judges content. Before each paid run: ask, state the expected cost, and report the actual tokens afterwards.
 
@@ -115,3 +127,6 @@ Session 2026-12-15:
 - Tests: `.\.venv\Scripts\python.exe -m pytest backend -q` (needs the database running; tests never call the API).
 - `review.md` can be rebuilt at any time without cost: `.\.venv\Scripts\python.exe -m andsoforth review <id>`.
 - Prompts are loaded once per process, so a running episode keeps one prompt version even if the file changes meanwhile.
+- Run paid steps with `python -u` and redirect to a log, so progress is visible; long calls (fact check about 8 minutes) are normal.
+- In the PowerShell tool, start commands with `Set-Location` to the repo root or use the absolute path to `.venv\Scripts\python.exe`: after a Bash `cd` into an episode folder, the relative path failed silently in a background run.
+- Do not edit files with PowerShell `Get-Content`/`Set-Content`: Windows PowerShell 5.1 reads UTF-8 as ANSI and writes a BOM (it broke the "×" in `review.py` once). Python scripts writing bytes with LF, or the editor tools, are safe; `.gitattributes` wants LF.
