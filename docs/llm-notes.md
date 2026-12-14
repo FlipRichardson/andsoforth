@@ -2,6 +2,44 @@
 
 Findings from real calls. Newest first.
 
+## 2026-12-14: Chinchilla from step 1, brief 2.1, plan 2.1, dialogue v2
+
+**Run:** 9 calls, none rejected, no retry. Input 317,886 tokens (191,488 cached), output 97,788 (81,432 reasoning). Brief 32,100 / 12,145 (116 s); plan 11,953 / 13,308 (126 s); dialogue 7 calls 273,833 / 72,335 (616 s in total). The previous outputs are in `compare_v2/` in the episode folder.
+
+**Brief 2.1:** 40 facts, 9 key results. The exceptions are now facts: F19 "51 of 57 MMLU tasks, same on 2, worse on 4" (with their names), F21 "worse on only 4 of 62 BIG-bench tasks". Table 3 numbers right (175B: 3.7 trillion tokens, 3.85 × 10^24 FLOPs; dialogue v1 had said 4.2 trillion).
+
+**Plan 2.1:** 7 segments (was 8), budgets exact (2,253 for 2,250). No "won on everything": the cold open says "nearly every benchmark", S5 says "fifty-one of the fifty-seven". The mini example now compares like with like (1B/1B, then 4× compute as 4B/1B or 2B/2B). Checked with the paper's fit (F11): A 3.151, B 2.991, so B wins as claimed. **But** putting all the extra compute into data (1B/4B) gives 2.885 and wins by more, because the start is 1 token per parameter, far below the optimum of about 20. A listener who asks "why not all on data?" is right. The example must start near the optimum, or compare against the best split. Still ignored: about three numbers per segment (S5 has 20 in its key points, S6 has 11). The plan places the same material twice: Kaplan's fixed schedule (F4, F9, F29) in S2 and S4, the curvature (F36) in S5 and S7. The plan check counts a fact only from three segments on, so neither was flagged.
+
+**Dialogue v2, what improved** (code-check findings 7 instead of 55):
+
+| Check | v1 | v2 |
+|---|---|---|
+| numbers_per_turn | 22 | 3 |
+| same_speaker | 8 | 0 |
+| digits | 5 | 0 |
+| turn_length | 4 | 1 |
+| one_word_start | 4 | 2 ("Exactly.") |
+| pet_phrase, greeting | 3, 1 | 0, 0 |
+
+No formulas read aloud, no plan labels spoken, no "our prediction". The greeting is right (show, hosts, paper by ear with first author, year and lab). The sign-off is worked into the last sentence.
+
+**Dialogue v2, what is worse or still wrong:**
+- **Short:** 1,858 words for 2,253 (82 %, about 12.4 minutes). Every segment is under budget (S4 72 %, S6 74 %, S3 80 %) but above the 70 % retry threshold. v1 was on length. The "say each thing once" and "notes, not text" rules seem to make the writer stop early.
+- **Repetition across segments is worse, not better:** Kaplan's fixed schedule is explained in S2 and again almost word for word in S4. The equal-scaling rule ("double the parameters, double the tokens") is said eight times (S3 twice, S4 twice, S5, S6 twice, S7). The curvature comes three times (S5 twice, S7), "only two runs at scale" three times in S5, toxicity in S5 and S7. "Say each thing once" works within a segment; each call sees the dialogue so far but does not hold back.
+- **Quiz pattern:** S5 and S6 are interviews: "And Gopher's average?", "How many individual tasks did it win?", "What about BIG-bench?"; "What total compute budget does that optimal setup require for the full training run?". The other host feeds questions again, now as short prompts for numbers.
+- **The "why" got weaker:** v1 said why equal scaling comes out (two error terms with similar exponents, compute is their product). v2 says "exponents near zero point five emerge" and Theo's follow-up (S3.16) is muddled ("the model error shrinks slower because you only spent half the budget on size").
+- **A logic error:** S3.4 Theo: "If you double the model, you must halve the tokens to stay on budget?" S3.5 Nora: "That is the old mistake." The halving is correct arithmetic at fixed compute, not a mistake.
+- **Overclaim:** S6.7 "The scaling is strictly proportional ... at every budget level", two turns after the curvature caveat.
+- **The prediction is defused:** Nora asks, Theo answers with the other option as a question, and there is no gut answer and no reveal. In v1 Theo said "Bigger wins" and was wrong, which worked.
+- **Analogy:** the fuel analogy (engine size, distance) is good, and it could carry the instructive point (a bigger engine burns more fuel per mile, so compute is a product), but the script does not say it. The break ("the road runs out": repeated data, less than one epoch) is a real limit of the paper, not of the mechanism.
+- **Stilted filler:** "very clear indeed", "a small relief indeed", "does it not?", "Still sounds wild every time you say it out loud"; Theo's "who would actually use this on Monday?" in the problem segment, answered by himself. Little humour for banter `playful`: three light moments, none funny.
+
+**Lessons:**
+1. Prompt v2 fixed what the code checks see (per-turn numbers, speakers, digits, greeting, labels). The rest now is about the episode as a whole (repetition across segments, quiz pattern, length), which one segment call cannot see. That is the editor's job, and the editor must see the whole script.
+2. Repetition starts in the plan: the plan check should flag a fact used in **two** body segments, not three, and a dialogue check can flag the same fact ID in two non-adjacent body segments.
+3. The length shortfall is systematic. Either raise the writer's target (ask for 100 to 110 % of the budget) or let the editor add. The editor's deletions will make it shorter still.
+4. The fact check (step 5) has concrete cases again: the "old mistake" logic error, "strictly proportional", and the mini example's missing third option.
+
 ## 2026-12-13: first dialogue (step 3) on Chinchilla, prompt v1, plan v2
 
 **Run:** 8 calls, one per segment, none rejected, no length retry. 2,234 words for a plan of 2,273; every segment within 70 to 130 %. Input 324,493 tokens, of which 276,368 cached (prompt caching works from the second call on: 38,400 to 40,448 cached tokens per call). Output 87,190 tokens, of which 81,249 reasoning. Reasoning is the cost driver: 17,185 and 18,683 reasoning tokens for the two hardest segments (about 400 words of dialogue each), 4,000 to 10,000 for the others. 30 to 157 s per call, about 11 minutes in total.
