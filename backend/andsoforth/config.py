@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from .settings import get_settings
 
-STEPS = ("metadata", "brief", "plan", "dialogue", "editor", "factcheck")
+STEPS = ("metadata", "brief", "plan", "dialogue", "editor", "rewrite", "factcheck")
 ListenerMode = Literal["curious", "practitioner", "expert"]
 Banter = Literal["off", "light", "playful"]
 Cast = Literal["duo", "trio", "stand-in", "guest"]
@@ -147,6 +147,8 @@ class LengthConfig(Strict):
     plan_tolerance: float = Field(ge=0, lt=1)
     segment_min_ratio: float = Field(gt=0, lt=1)
     segment_max_ratio: float = Field(gt=1)
+    editor_min_ratio: float = Field(gt=0, lt=1)
+    editor_max_ratio: float = Field(gt=1)
 
 
 class PipelineConfig(Strict):

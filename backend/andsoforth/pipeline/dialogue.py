@@ -81,6 +81,7 @@ class SegmentText(BaseModel):
     word_budget: int
     words: int
     length_retry: bool = False
+    kept: bool = False          # step 4: the editor kept the draft segment unchanged
     warnings: list[str] = []
     turns: list[Turn]
 
@@ -116,6 +117,18 @@ def script_text(segments: list[SegmentText], names: dict[str, str]) -> str:
     return "\n\n".join(blocks)
 
 
+def numbered_script(segments: list[SegmentText], names: dict[str, str]) -> str:
+    """The script with turn addresses (S3.4) and fact IDs, for the editor and the fact check."""
+    blocks = []
+    for s in segments:
+        lines = [f"[{s.id} {s.part}: {s.title}; lead {names[s.lead]}; {s.words} words, budget {s.word_budget}]"]
+        for i, t in enumerate(s.turns, 1):
+            facts = f"  [{', '.join(t.fact_ids)}]" if t.fact_ids else ""
+            lines.append(f"{s.id}.{i} {names[t.speaker].upper()}: {t.text}{facts}")
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
+
+
 def load_dialogue(path) -> Dialogue:
     return Dialogue.model_validate(read_json(path))
 
@@ -127,7 +140,7 @@ LENGTH_FEEDBACK = (
 )
 
 
-def _segment_context(cfg, plan: PlanFile, seg: Segment, index: int, previous: str | None,
+def segment_context(cfg, plan: PlanFile, seg: Segment, index: int, previous: str | None,
                      fact_ids: set[str]) -> dict:
     last = index == len(plan.segments) - 1
     return {
@@ -139,36 +152,88 @@ def _segment_context(cfg, plan: PlanFile, seg: Segment, index: int, previous: st
     }
 
 
-def run(ctx: RunContext) -> None:
-    cfg = ctx.config
-    s = ctx.settings
-    plan = load_plan(ctx.ws.plan)
-    briefs = {n: load_brief(ctx.ws.brief(n)) for n in s.source_numbers}
+def paper_context(ctx: RunContext) -> list[dict]:
+    """The sources for script prompts: metadata, main text and appendix (the references are
+    covered by the brief's prior work)."""
     meta = {m["n"]: m for m in read_json(ctx.ws.meta)["sources"]}
-    fact_ids = {f.id for b in briefs.values() for f in b.facts}
-    names = {key: cfg.cast.characters[key].name for key in cfg.show.hosts}
-    length = cfg.pipeline.length
-    step_args = dict(step="dialogue", model=cfg.pipeline.model_for("dialogue"),
-                     temperature=cfg.pipeline.temperature_for("dialogue"), log=ctx.log,
-                     max_retries=cfg.pipeline.llm.max_validation_retries)
-
     papers = []
-    for n in s.source_numbers:
+    for n in ctx.settings.source_numbers:
         parts = load_source(ctx.ws.source_md(n))
         m = meta[n]
         papers.append({"n": n, "title": m.get("title"), "authors": m.get("authors") or ["(unknown)"],
                        "year": m.get("year") or "(unknown)",
                        "main": parts.main, "appendix": parts.appendix or "(none)"})
-    stable = dict(
+    return papers
+
+
+def show_context(ctx: RunContext) -> dict:
+    """Show and episode settings every script-writing prompt gets (steps 3 to 5)."""
+    cfg, s = ctx.config, ctx.settings
+    return dict(
         show_name=cfg.show.name, catchphrase=cfg.show.catchphrase, style_rules=cfg.show.style_rules,
         banned_phrases=cfg.show.banned_phrases, max_turn_words=cfg.show.max_turn_words,
         listener=s.listener, listener_text=cfg.profiles.listener_modes[s.listener],
         banter=s.banter, banter_text=cfg.profiles.banter_levels[s.banter],
-        papers=papers, briefs=[{"n": n, "json": dumps(b)} for n, b in briefs.items()],
+    )
+
+
+def host_names(config) -> dict[str, str]:
+    return {key: config.cast.characters[key].name for key in config.show.hosts}
+
+
+def segment_prompt_args(plan: PlanFile, seg: Segment, index: int, previous: str | None,
+                        names: dict[str, str], lo: int, hi: int) -> dict:
+    """The per-segment part of a segment prompt (step 3 and the editor's rewrite)."""
+    first_body = next(i for i, x in enumerate(plan.segments) if x.part != "cold_open")
+    return dict(
+        segment=dumps(seg), segment_id=seg.id, part=seg.part, lead=names[seg.lead],
+        other=next(names[k] for k in names if k != seg.lead),
+        budget=seg.word_budget, lo=lo, hi=hi,
+        previous_name=names[previous] if previous else None,
+        is_cold_open=seg.part == "cold_open", is_greeting=index == first_body,
+        is_last=index == len(plan.segments) - 1,
+    )
+
+
+def chat_segment(ctx: RunContext, messages: list[dict], *, seg: Segment, label: str, context: dict,
+                 lo: int, hi: int, step: str) -> tuple[SegmentDialogue, int, bool, list[str]]:
+    """One segment from the model, with one length retry (SPEC 5).
+    Returns the turns, their word count, whether a retry happened, and warnings."""
+    cfg = ctx.config
+    args = dict(step=step, model=cfg.pipeline.model_for(step), temperature=cfg.pipeline.temperature_for(step),
+                log=ctx.log, max_retries=cfg.pipeline.llm.max_validation_retries, context=context)
+    out = chat_json(ctx.client, SegmentDialogue, messages, label=label, **args)
+    words = count_words(out.turns)
+    retry, warnings = False, []
+    if not lo <= words <= hi:
+        retry = True
+        advice = "Cut what is least needed." if words > hi else "Develop the key points further; do not pad."
+        feedback = LENGTH_FEEDBACK.format(words=words, budget=seg.word_budget, lo=lo, hi=hi, advice=advice)
+        messages = messages + [{"role": "assistant", "content": out.model_dump_json()},
+                               {"role": "user", "content": feedback}]
+        first_words = words
+        out = chat_json(ctx.client, SegmentDialogue, messages, label=f"{label} length", **args)
+        words = count_words(out.turns)
+        if not lo <= words <= hi:
+            warnings.append(f"{words} words for a budget of {seg.word_budget} (allowed {lo} to {hi}), "
+                            f"after one retry (first try: {first_words}).")
+    return out, words, retry, warnings
+
+
+def run(ctx: RunContext) -> None:
+    cfg = ctx.config
+    s = ctx.settings
+    plan = load_plan(ctx.ws.plan)
+    briefs = {n: load_brief(ctx.ws.brief(n)) for n in s.source_numbers}
+    fact_ids = {f.id for b in briefs.values() for f in b.facts}
+    names = host_names(cfg)
+    length = cfg.pipeline.length
+    stable = dict(
+        **show_context(ctx),
+        papers=paper_context(ctx), briefs=[{"n": n, "json": dumps(b)} for n, b in briefs.items()],
         plan=dumps(plan.model_dump(mode="json", exclude={"warnings", "target_words"})),
         hosts=host_cards(cfg), signoff_name=names[plan.signoff_by],
     )
-    first_body = next(i for i, seg in enumerate(plan.segments) if seg.part != "cold_open")
 
     ctx.ws.segments_dir.mkdir(parents=True, exist_ok=True)
     done: list[SegmentText] = []
@@ -182,35 +247,14 @@ def run(ctx: RunContext) -> None:
         previous = done[-1].turns[-1].speaker if done else None
         lo = round(seg.word_budget * length.segment_min_ratio)
         hi = round(seg.word_budget * length.segment_max_ratio)
-        lead = names[seg.lead]
         messages = render(
             "dialogue", **stable,
             so_far=script_text(done, names) if done else "",
-            segment=dumps(seg), segment_id=seg.id, part=seg.part, lead=lead,
-            other=next(names[k] for k in names if k != seg.lead),
-            budget=seg.word_budget, lo=lo, hi=hi,
-            previous_name=names[previous] if previous else None,
-            is_cold_open=seg.part == "cold_open", is_greeting=i == first_body,
-            is_last=i == len(plan.segments) - 1,
+            **segment_prompt_args(plan, seg, i, previous, names, lo, hi),
         )
-        vctx = _segment_context(cfg, plan, seg, i, previous, fact_ids)
-        out = chat_json(ctx.client, SegmentDialogue, messages, label=seg.id, context=vctx, **step_args)
-        words = count_words(out.turns)
-        retry, warnings = False, []
-        if not lo <= words <= hi:
-            retry = True
-            advice = "Cut what is least needed." if words > hi else "Develop the key points further; do not pad."
-            feedback = LENGTH_FEEDBACK.format(words=words, budget=seg.word_budget, lo=lo, hi=hi, advice=advice)
-            messages = messages + [{"role": "assistant", "content": out.model_dump_json()},
-                                   {"role": "user", "content": feedback}]
-            first_words = words
-            out = chat_json(ctx.client, SegmentDialogue, messages, label=f"{seg.id} length", context=vctx,
-                            **step_args)
-            words = count_words(out.turns)
-            if not lo <= words <= hi:
-                warnings.append(f"{words} words for a budget of {seg.word_budget} (allowed {lo} to {hi}), "
-                                f"after one retry (first try: {first_words}).")
-
+        vctx = segment_context(cfg, plan, seg, i, previous, fact_ids)
+        out, words, retry, warnings = chat_segment(ctx, messages, seg=seg, label=seg.id, context=vctx,
+                                                   lo=lo, hi=hi, step="dialogue")
         result = SegmentText(id=seg.id, part=seg.part, title=seg.title, lead=seg.lead,
                              word_budget=seg.word_budget, words=words, length_retry=retry,
                              warnings=warnings, turns=out.turns)
@@ -226,5 +270,6 @@ def run(ctx: RunContext) -> None:
     write_json(ctx.ws.dialogue, dialogue)
 
 
-__all__ = ["Dialogue", "SegmentDialogue", "SegmentText", "Turn", "count_words", "ends_with_catchphrase",
-           "load_dialogue", "run", "script_text"]
+__all__ = ["Dialogue", "SegmentDialogue", "SegmentText", "Turn", "chat_segment", "count_words",
+           "ends_with_catchphrase", "host_names", "load_dialogue", "numbered_script", "paper_context", "run",
+           "script_text", "segment_context", "segment_prompt_args", "show_context"]

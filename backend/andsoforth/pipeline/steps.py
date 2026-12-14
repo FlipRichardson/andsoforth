@@ -2,10 +2,12 @@
 
 Each step module provides `run(ctx)`; outputs are declared here so the
 runner can tell which steps are done. Steps not implemented yet raise.
+Scratch files (per-segment results, the editor's notes) are deleted with
+--from-step, so a step run again starts fresh.
 """
 from pathlib import Path
 
-from . import brief, dialogue, plan, prepare
+from . import brief, dialogue, editor, factcheck, plan, prepare
 from .runner import RunContext, Step
 from .settings import EpisodeSettings
 from .workspace import Workspace
@@ -33,7 +35,7 @@ def default_steps() -> list[Step]:
         Step(2, "plan", lambda ws, s: [ws.plan], plan.run),
         Step(3, "dialogue", lambda ws, s: [ws.dialogue], dialogue.run,
              scratch=lambda ws, s: [ws.segments_dir]),
-        Step(4, "editor", lambda ws, s: [ws.edited], _not_implemented(4, "editor")),
-        Step(5, "factcheck", lambda ws, s: [ws.factcheck, ws.script],
-             _not_implemented(5, "factcheck")),
+        Step(4, "editor", lambda ws, s: [ws.edited], editor.run,
+             scratch=lambda ws, s: [ws.editor_notes, ws.edited_segments_dir]),
+        Step(5, "factcheck", lambda ws, s: [ws.factcheck, ws.script], factcheck.run),
     ]

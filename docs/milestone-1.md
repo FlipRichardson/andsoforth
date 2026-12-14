@@ -6,10 +6,11 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 ## Next session: start here
 
-State on 2026-12-14 (123 tests pass):
+State on 2026-12-14 (131 tests pass):
 
 1. **Done:** Chinchilla rerun from step 1 with brief 2.1, plan 2.1 and dialogue v2 (the owner chose step 1 over step 2, because brief v2 lacked the exceptions that plan 2.1 relies on). Previous outputs in `compare_v2/` in the episode folder. Findings: `docs/llm-notes.md`, entry of 2026-12-14. In short: the code-check findings dropped from 55 to 7 and the facts are more precise, but the script is short (82 %), repeats itself across segments, and S5/S6 are a question-and-answer quiz. These are whole-script problems, which is the editor's job.
-2. **Waiting for the owner's approval:** the plan for 1.10 (section "Proposed plan for 1.10" below).
+2. **Built (1.10), not run on real data yet:** editor in two passes (notes, then rewrite per segment) and fact check with corrections; `review.md` shows the final script, the fact-check report, the editor's notes and the folded draft. The owner chose the rewrite over a list of edits ("best results").
+   **Waiting for the owner's OK:** the paid test on Chinchilla, `.\.venv\Scripts\python.exe -m andsoforth resume 20261213-chinchilla-6d62` (steps 3 and earlier are done, so it runs 4 and 5). Expected: 1 notes call, up to 7 rewrite calls (fewer for segments marked keep, more for length retries), 1 fact-check call; about 330,000 to 420,000 tokens in (most of it cached) and 100,000 to 160,000 out. Afterwards compare `review.md` with the draft and note the findings in `docs/llm-notes.md`.
 3. **Then 1.11 and 1.12:** script questions in `review.md`; real runs on BatchNorm and the owner's paper. Steps 0 to 2 cost about 3 calls plus OCR per paper (Chinchilla: 36 pages; the owner's paper has 10).
 
 The owner judges content. Before each paid run: ask, state the expected cost, and report the actual tokens afterwards.
@@ -28,8 +29,8 @@ The owner judges content. Before each paid run: ask, state the expected cost, an
 | 1.7 | Steps 1 and 2: brief and plan (prompts, schemas, sign-off rule) | done (`79f28ef`, `6d8b1ea`); v2 after a critical review of the first real run (`82756ca`), v2.1 (`9209142`, run on Chinchilla 2026-12-14) |
 | 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | done (`0209ef1`); v1 on Chinchilla: correct and on length, but a recital; v2 (`4bb35b7`) on Chinchilla 2026-12-14: clean by the code checks, but short and repetitive across segments |
 | 1.9 | Code checks (SPEC 5), plus em dashes | done (`678b85c`, `48bb7ce`, `4bb35b7`): `pipeline/checks.py`, shown in `review.md`; thresholds to be tuned on real scripts |
-| 1.10 | Steps 4 and 5: editor, fact check with corrections | open |
-| 1.11 | `review.md` per episode with listening/reading questions | brief, plan and the script text done; questions for the script open |
+| 1.10 | Steps 4 and 5: editor (notes, then rewrite per segment), fact check with corrections; repeated-fact checks | built 2026-12-14, tested with the fake client; paid test on Chinchilla open |
+| 1.11 | `review.md` per episode with listening/reading questions | brief, plan, script, fact-check report, editor's notes and draft done; questions for the script open |
 | 1.12 | Real runs: Chinchilla, BatchNorm, third paper; report tokens and OCR pages | open (Chinchilla through step 3 once) |
 
 ## Prompt versions
@@ -40,6 +41,8 @@ The owner judges content. Before each paid run: ask, state the expected cost, an
 | `brief.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
 | `plan.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
 | `dialogue.md` | 2 | v1 and v2 on Chinchilla |
+| `editor.md` | 1 | no |
+| `factcheck.md` | 1 | no |
 
 Each prompt's header lists what changed and why; the evidence is in `docs/llm-notes.md`.
 
@@ -48,28 +51,21 @@ Each prompt's header lists what changed and why; the evidence is in `docs/llm-no
 - `20261213-chinchilla-6d62` (`data/inbox/ml/chinchilla.pdf`): status `stopped` after step 3. Files: brief 2.1, plan 2.1, dialogue v2 (`03_dialogue.json`, segments in `03_segments/`), `review.md` with script checks, plan checks, questions, script, plan and brief. Earlier versions in the episode folder: `compare_v1/` (brief and plan v1), `compare_v2/` (brief v2, plan v2, dialogue v1 and their `review.md`).
 - Not created yet: BatchNorm (`data/inbox/ml/batchnorm.pdf`) and the owner's paper (`data/inbox/ml/Solar RRL - 2022 - Kunze - Contactless Inline IV Measurement of Solar Cells Using an Empirical Model-1.pdf`, 10 pages, two columns, no appendix, channel `ml`: the core is a CNN). Create with `.\.venv\Scripts\python.exe -m andsoforth run <pdf> --to-step 2` (or further).
 
-## Design notes for 1.10 (editor and fact check)
+## 1.10 as built (owner's decision 2026-12-14)
 
-- **Editor (step 4, temperature 0.4):** gets the whole script (turns addressed as `S3.4`), the plan and the code-check findings. Open choice: return the whole edited script, or a list of edits (replace, delete, insert, merge turns) applied in code. Edits keep untouched turns and their fact IDs exactly and cost less output; a full rewrite can smooth transitions better. Decide after seeing dialogue v2.
-- **What the editor must fix** (from the first script): number overload, formulas read aloud, plan labels spoken, the same host twice in a row, repetition across segments, a host who only feeds questions, borrowed character habits, broken greeting, one-word starts ("Heh.", "Exactly.").
-- **Fact check (step 5, temperature 0):** one call with paper, brief and the numbered script; result is a list (turn, claim, problem, correction), applied, report kept (SPEC 4). It must explicitly check what no prompt rule has held so far: arithmetic made up for examples, exceptions to summary claims ("won on everything"; the paper reports losses on 4 of 57 MMLU tasks), causes presented as the only cause ("it is the schedule, that's why"), claims not in the paper ("because GPT-3 did"), term explanations, the hosts claiming the paper's work ("our prediction"), and 67.5 % (abstract) against 67.6 % (Table 6).
+After the dialogue v2 run the plan was a list of edits; on the owner's request for the best results it became a rewrite, because an edit list can cut but not add, and the draft lacks substance as well as having too much repetition (details in SPEC 4, step 4).
 
-## Proposed plan for 1.10 (waiting for the owner's approval)
-
-The dialogue v2 run (2026-12-14) settles the editor question: the remaining problems are repetition across segments, question-and-answer runs, single wrong or stilted lines, and missing length. Each one is a change to specific turns, so the editor returns **a list of edits**, not a rewritten script. Edits keep untouched turns and their fact IDs exactly, keep the output (and the reasoning bill) small, and are easy to read in `review.md`.
-
-1. **1.10a Checks (code only, no API):** the plan check flags a fact used in **two** body segments (now three); a new script check flags the same fact ID in two non-adjacent body segments, cold open and wrap-up excluded. Both go to the editor as input.
-2. **1.10b Editor (step 4, temperature 0.4):** input is the whole numbered script, the plan with its word budgets, the brief's fact texts, and all check findings. Output: edits `replace`, `delete`, `insert_after` and `merge`, each with a short reason. Code applies them and runs the structural checks again (speakers, first speaker of a segment, same host twice, sign-off); violations go back to the model like other validation errors. The editor may insert turns where a segment is under budget. Files: `04_edits.json`, `04_edited.json`. Prompt `editor.md` v1 with the list "what the editor must fix" above plus the v2 findings (quiz runs, stilted filler, a defused prediction).
-3. **1.10c Fact check (step 5, temperature 0):** paper (main text and appendix), brief and the numbered edited script. Output: findings (turn, claim, problem, correction as replacement text), applied with the same edit code. Files: `05_factcheck.json`, `05_script.json`. Prompt `factcheck.md` v1 with the targets above plus the v2 cases ("that is the old mistake", "strictly proportional", the mini example that ignores the all-data option).
-4. **1.10d `review.md`:** the final script (step 5), then the editor's edits and the fact-check report with turn references, then the remaining check findings.
-5. **Tests** with the fake client for applying edits, rejecting broken ones, and resuming from step 4 and 5.
-6. **One paid test:** Chinchilla `--from-step 4 --to-step 5`. Expected about 2 calls, roughly 55,000 tokens in and 30,000 to 55,000 out (mostly reasoning).
-
-Not in 1.10: a dialogue v3 for the length shortfall. If the editor cannot bring the script to length, raise the writer's target or the 70 % retry threshold afterwards.
+- **Checks (code only):** the plan check flags a fact in two body segments (was three); a new script check `repeated_fact` flags the same fact ID in two or more body segments. On the Chinchilla draft it finds exactly the known repetitions (Kaplan's schedule F4/F9/F29 in S2 and S4, the main rule F5 in four segments).
+- **Step 4, pass 1 (notes, temperature 0.4):** one call; per segment cut, add, restyle, keep and `keep`/`rewrite`. `04_notes.json`.
+- **Step 4, pass 2 (rewrite, temperature 0.6):** one call per segment, 90 to 115 % of the budget, one length retry; `keep` copies the draft if it fits. `04_segments/`, `04_edited.json`. Both passes share one prompt (`editor.md`) whose long context comes first, so the cache covers it (about 38,000 tokens on Chinchilla).
+- **Step 5 (temperature 0):** findings with the corrected text of the whole turn, applied in code. `05_factcheck.json`, `05_script.json`. Targets in `factcheck.md` include the v2 cases ("that is the old mistake", "strictly proportional", the mini example that ignores the all-data option).
+- **`review.md`:** fact-check report before the final script; editor's notes and the folded draft after it; script checks run on the furthest script.
+- **Not in 1.10:** a dialogue v3 for the length shortfall. If the editor cannot bring the script to length, raise the writer's target or the 70 % retry threshold afterwards.
+- **Shared code:** step 3's prompt context and its segment call with the length retry are now helpers in `pipeline/dialogue.py`, used by the editor.
 
 ## Waiting for the owner
 
-- Approval of the plan for 1.10 (above).
+- OK for the paid test of steps 4 and 5 on Chinchilla (see "Next session").
 - Review of config proposals (see `config/README.md`, section "Waiting for the owner's review"): banned-phrase proposals, Nora's pet phrase, card fields inferred from SPEC, arc shares of `briefing`, `deep_dive` and `debate`.
 - Pin a dated Mistral Large model ID? The API only reports `mistral-large-latest` (see `docs/llm-notes.md`).
 - Optional: read `data/episodes/20261213-chinchilla-6d62/review.md`.

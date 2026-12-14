@@ -101,6 +101,16 @@ class Workspace:
         return self.root / "03_dialogue.json"
 
     @property
+    def editor_notes(self) -> Path:
+        """Step 4, pass 1: the editor's notes on the whole script."""
+        return self.root / "04_notes.json"
+
+    @property
+    def edited_segments_dir(self) -> Path:
+        """Step 4, pass 2: each rewritten segment, so paid segments survive an interruption."""
+        return self.root / "04_segments"
+
+    @property
     def edited(self) -> Path:
         return self.root / "04_edited.json"
 

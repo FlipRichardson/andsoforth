@@ -188,6 +188,10 @@ def test_steps_0_to_2(committed_db, episode, tmp_path):  # noqa: F811
     assert "Prediction (S2: prediction here)" in review  # questions quote the plan
 
     briefs = {1: Brief.model_validate(brief_dict())}
+    two = load_plan(ws.plan)
+    two.segments[1].key_points[0].fact_ids = ["F1"]  # two body segments are enough to flag it
+    assert ("F1 is used in 2 segments between cold open and wrap-up (S2, S3): is it said more than once?"
+            in plan_checks(ws, two, briefs))
     plan = load_plan(ws.plan)
     plan.segments[3].key_points[0].fact_ids = ["F6"]  # F4, a key result, is no longer used
     plan.segments[2].key_points[0].text = "Gopher: 280B params, 300B tokens, 5.76×10^23 FLOPs, 60.0%; Chinchilla 67.5%"

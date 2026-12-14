@@ -153,6 +153,22 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
         if extra:
             add("sign_off", "episode", f"the catchphrase also appears in {', '.join(extra)}; only in the last turn")
 
+    # the same fact in two or more body segments: said again, or only referred back to? (dialogue v2:
+    # the equal-scaling rule in five segments, Kaplan's schedule twice). Cold open and wrap-up repeat on
+    # purpose; so do the interim summary and the one thing to remember, which the editor knows.
+    fact_turns: dict[str, dict[str, list[str]]] = {}
+    for s in segments:
+        if s.part in ("cold_open", "wrap_up"):
+            continue
+        for i, t in enumerate(s.turns, 1):
+            for fid in dict.fromkeys(t.fact_ids):
+                fact_turns.setdefault(fid, {}).setdefault(s.id, []).append(f"{s.id}.{i}")
+    for fid, by_seg in fact_turns.items():
+        if len(by_seg) > 1:
+            places = "; ".join(", ".join(w) for w in by_seg.values())
+            add("repeated_fact", "episode", f"{fid} in {len(by_seg)} segments ({places}): say it once and "
+                                            f"refer back elsewhere")
+
     # talk share and number density per segment, talk share per episode
     totals = dict.fromkeys(hosts, 0)
     for s in segments:

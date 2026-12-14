@@ -7,19 +7,26 @@ that quote the plan's own choices), then the plan with the fact texts next
 to each key point, then the brief as reference. Version 2 after the review
 of the first Chinchilla run: v1 put the brief first, showed only fact IDs
 in the plan, and asked generic questions.
+
+The script shown is the furthest one reached: the final script (step 5),
+else the edited one (step 4), else the draft (step 3). With an edited
+script, the fact-check report and the editor's notes follow, and the draft
+is kept in a folded section for comparison.
 """
 import re
 
 from ..config import get_config
 from .brief import Brief, Fact, load_brief
 from .checks import check_script
-from .dialogue import load_dialogue
+from .dialogue import Dialogue, load_dialogue
+from .editor import load_notes
+from .factcheck import load_factcheck
 from .plan import MOMENTS, PlanFile, load_plan
 from .runner import load_settings
 from .workspace import Workspace, read_json, write_text
 
 MAX_NUMBERS = 4          # numerals in a segment's key points before we flag it (the plan prompt asks for about three)
-MAX_FACT_SEGMENTS = 3    # a fact in this many segments or more is probably said twice
+MAX_FACT_SEGMENTS = 2    # a fact in two body segments is probably said twice (plan 2.1 run: Kaplan in S2 and S4)
 PART_DEVIATION = 0.3     # flag a part whose words differ from its share by more than this (relative) ...
 PART_DEVIATION_WORDS = 60  # ... and by more than this many words
 
@@ -73,6 +80,8 @@ def _warnings(ws: Workspace) -> list[str]:
         warnings += [f"Plan: {w}" for w in load_plan(ws.plan).warnings]
     if ws.dialogue.exists():
         warnings += [f"Dialogue, {s.id}: {w}" for s in load_dialogue(ws.dialogue).segments for w in s.warnings]
+    if ws.edited.exists():
+        warnings += [f"Editor, {s.id}: {w}" for s in load_dialogue(ws.edited).segments for w in s.warnings]
     if not warnings:
         return []
     return ["## Warnings", ""] + [f"- {w}" for w in warnings] + [""]
@@ -179,37 +188,93 @@ def _questions(ws: Workspace) -> list[str]:
 
 # --- script, plan and brief ---
 
+def _furthest(ws: Workspace) -> tuple[str, Dialogue] | None:
+    """The furthest script reached, with a label for headings."""
+    for path, label in ((ws.script, "final, step 5"), (ws.edited, "edited, step 4"), (ws.dialogue, "dialogue, step 3")):
+        if path.exists():
+            return label, load_dialogue(path)
+    return None
+
+
 def _script_checks(ws: Workspace) -> list[str]:
-    """The code checks (SPEC 5) on the dialogue, grouped by rule."""
-    d = load_dialogue(ws.dialogue)
+    """The code checks (SPEC 5) on the furthest script, grouped by rule."""
+    label, d = _furthest(ws)
     found = check_script(d.segments, get_config(), signoff=load_plan(ws.plan).signoff_by)
-    out = ["## Script checks", "", f"*Code checks on the dialogue (SPEC 5), without an LLM. Turns are addressed "
-                                   f"as S3.4 (segment S3, fourth turn). The editor (step 4) gets these as input.*", ""]
+    note = ("The editor (step 4) gets these as input." if label.startswith("dialogue")
+            else "What is left after the editor; step 6 handles some of it (numbers, long turns).")
+    out = ["## Script checks", "", f"*Code checks on the script ({label}, SPEC 5), without an LLM. Turns are "
+                                   f"addressed as S3.4 (segment S3, fourth turn). {note}*", ""]
     if not found:
         return out + ["- Nothing found.", ""]
     by_rule: dict[str, list[str]] = {}
     for f in found:
-        by_rule.setdefault(f.rule, []).append(f"{f.where}: {f.message}")
+        by_rule.setdefault(f.rule, []).append(f"{f.where}: {f.message}" if f.where != "episode" else f.message)
     for rule, items in by_rule.items():
         out.append(f"- **{rule}** ({len(items)}): " + "; ".join(items[:12])
                    + (f"; and {len(items) - 12} more" if len(items) > 12 else ""))
     return out + [""]
 
 
-def _script(ws: Workspace) -> list[str]:
-    d = load_dialogue(ws.dialogue)
-    budget = sum(s.word_budget for s in d.segments)
-    out = ["## Script (dialogue, step 3)", "",
-           f"{d.words} words, about {d.words / 150:.1f} minutes (plan: {budget} words). "
-           f"Fact IDs after each turn are the facts it relies on (see the brief below).", ""]
-    for s in d.segments:
-        retry = ", after a length retry" if s.length_retry else ""
-        out += [f"### {s.id} {s.title} ({s.part}, lead {s.lead.title()}, {s.words} of {s.word_budget} words{retry})",
-                ""]
-        for t in s.turns:
-            facts = f" <sub>{', '.join(t.fact_ids)}</sub>" if t.fact_ids else ""
-            out += [f"**{t.speaker.title()}:** {t.text}{facts}", ""]
+def _factcheck(ws: Workspace) -> list[str]:
+    if not ws.factcheck.exists():
+        return []
+    fc = load_factcheck(ws.factcheck)
+    out = ["## Fact check (step 5)", "", f"**Method.** {fc.method_check}", ""]
+    if not fc.findings:
+        return out + ["No findings: nothing was corrected.", ""]
+    out += [f"{len(fc.findings)} findings, all applied to the final script:", ""]
+    for c in fc.findings:
+        out += [f"- **{c.turn}** ({c.kind}): {c.claim}", f"  - *Problem:* {c.problem}",
+                f"  - *Now:* {c.corrected_text}{_facts(c.fact_ids)}"]
+    return out + [""]
+
+
+def _editor_notes(ws: Workspace) -> list[str]:
+    if not ws.editor_notes.exists():
+        return []
+    notes = load_notes(ws.editor_notes)
+    out = ["## Editor's notes (step 4)", "", "*The editor's notes on the draft, the basis of its rewrite.*", "",
+           notes.overall, ""]
+    for n in notes.segments:
+        out += [f"### {n.id} ({n.action})", ""]
+        for label, items in (("Cut", n.cut), ("Add", n.add), ("Restyle", n.restyle), ("Keep", n.keep)):
+            out += [f"- **{label}:** {item}" for item in items]
+        out.append("")
     return out
+
+
+def _turns(d: Dialogue, corrected: set[str] = frozenset()) -> list[str]:
+    out = []
+    for s in d.segments:
+        extra = ", after a length retry" if s.length_retry else ""
+        extra += ", kept as drafted" if s.kept else ""
+        out += [f"### {s.id} {s.title} ({s.part}, lead {s.lead.title()}, {s.words} of {s.word_budget} words{extra})",
+                ""]
+        for i, t in enumerate(s.turns, 1):
+            facts = f" <sub>{', '.join(t.fact_ids)}</sub>" if t.fact_ids else ""
+            mark = " <sub>*corrected*</sub>" if f"{s.id}.{i}" in corrected else ""
+            out += [f"**{t.speaker.title()}:** {t.text}{facts}{mark}", ""]
+    return out
+
+
+def _script(ws: Workspace) -> list[str]:
+    label, d = _furthest(ws)
+    budget = sum(s.word_budget for s in d.segments)
+    corrected = {c.turn for c in load_factcheck(ws.factcheck).findings} if ws.factcheck.exists() else set()
+    out = [f"## Script ({label})", "",
+           f"{d.words} words, about {d.words / 150:.1f} minutes (plan: {budget} words). "
+           f"Fact IDs after each turn are the facts it relies on (see the brief below)."
+           + (" Turns marked *corrected* were changed by the fact check." if corrected else ""), ""]
+    return out + _turns(d, corrected)
+
+
+def _draft(ws: Workspace) -> list[str]:
+    """The step 3 draft, folded, when a later script exists."""
+    if not ws.edited.exists():
+        return []
+    d = load_dialogue(ws.dialogue)
+    return (["## Draft (dialogue, step 3)", "", f"<details><summary>The draft before the editor: {d.words} words"
+             f"</summary>", ""] + _turns(d) + ["</details>", ""])
 
 
 # --- plan and brief ----------------------------------------------------------------
@@ -278,10 +343,10 @@ def write_review(ws: Workspace) -> None:
     briefs = _briefs(ws)
     lines = _header(ws) + _warnings(ws)
     if ws.dialogue.exists():
-        lines += _script_checks(ws)
+        lines += _script_checks(ws) + _factcheck(ws)
     lines += _checks(ws) + _questions(ws)
     if ws.dialogue.exists():
-        lines += _script(ws)
+        lines += _script(ws) + _editor_notes(ws) + _draft(ws)
     if ws.plan.exists():
         lines += _plan(ws, _fact_index(briefs))
     for n, b in briefs.items():

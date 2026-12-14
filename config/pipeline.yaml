@@ -9,7 +9,8 @@ steps:
   brief:     {temperature: 0.2}   # step 1
   plan:      {temperature: 0.5}   # step 2
   dialogue:  {temperature: 0.75}  # step 3
-  editor:    {temperature: 0.4}   # step 4
+  editor:    {temperature: 0.4}   # step 4, pass 1: notes on the whole script
+  rewrite:   {temperature: 0.6}   # step 4, pass 2: each segment rewritten from the notes
   factcheck: {temperature: 0.0}   # step 5
 
 ocr:
@@ -23,3 +24,5 @@ length:
   plan_tolerance: 0.3         # the plan may deviate +-30 % from the profile length
   segment_min_ratio: 0.7      # below: request the segment again (once)
   segment_max_ratio: 1.3      # above: request the segment again (once)
+  editor_min_ratio: 0.9       # step 4 holds each segment closer to its budget
+  editor_max_ratio: 1.15

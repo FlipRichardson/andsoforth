@@ -93,3 +93,17 @@ def test_number_density():
     s[1].turns[2].text = "fifty and sixty " + " ".join(["word"] * 10)
     found = check_script(s, CONFIG, signoff="nora")
     assert any(f.rule == "numbers" and f.where == "S2" for f in found)
+
+
+def test_repeated_fact_across_body_segments():
+    s = clean_script()
+    body2 = seg("S2b", "so_what", "nora", [("nora", FILL), ("theo", FILL)])
+    s.insert(2, body2)
+    s[0].turns[0].fact_ids = ["F1"]          # cold open: repeats on purpose, not counted
+    s[1].turns[2].fact_ids = ["F1", "F2"]
+    s[1].turns[4].fact_ids = ["F1"]          # twice in one segment is not a repetition across segments
+    s[2].turns[1].fact_ids = ["F1"]
+    s[3].turns[0].fact_ids = ["F2"]          # wrap-up: not counted
+    found = [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "repeated_fact"]
+    assert [f.message for f in found] == [
+        "F1 in 2 segments (S2.3, S2.5; S2b.2): say it once and refer back elsewhere"]

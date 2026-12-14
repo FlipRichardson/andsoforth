@@ -1,0 +1,175 @@
+"""Steps 4 and 5: editor notes and rewrite, fact check with corrections, review.md, resume."""
+import pytest
+from pydantic import ValidationError
+
+from andsoforth.db import session_scope
+from andsoforth.llm import FakeMistralClient
+from andsoforth.models import Episode
+from andsoforth.pipeline.dialogue import Dialogue, load_dialogue
+from andsoforth.pipeline.editor import EditorNotes, load_notes
+from andsoforth.pipeline.factcheck import FactCheck, apply_corrections, load_factcheck
+from andsoforth.pipeline.runner import load_settings, reset_from, run_episode
+from andsoforth.pipeline.steps import default_steps
+from andsoforth.pipeline.workspace import Workspace
+
+from .fixtures import brief_dict, plan_dict
+from .test_dialogue import CATCH, CONFIG, OTHER, _good_replies, reply
+from .test_prepare import META, OCR, episode  # noqa: F401 - fixture
+
+IDS = ["S1", "S2", "S3", "S4", "S5", "S6"]
+
+
+def notes(actions: dict[str, str]) -> dict:
+    return {"overall": "Short and repetitive; S4 is a quiz.",
+            "segments": [{"id": sid, "action": a, "cut": [f"{sid}.2: said in S2.1 already"],
+                          "add": ["the reason it works"], "restyle": [], "keep": [f"{sid}.1"]}
+                         for sid, a in actions.items()]}
+
+
+def first(seg_reply) -> str:
+    return seg_reply["turns"][0]["speaker"]
+
+
+def last(seg_reply) -> str:
+    return seg_reply["turns"][-1]["speaker"]
+
+
+def test_notes_must_cover_the_plan_in_order():
+    ctx = {"segment_ids": IDS}
+    EditorNotes.model_validate(notes(dict.fromkeys(IDS, "rewrite")), context=ctx)
+    swapped = notes(dict.fromkeys(["S2", "S1", "S3", "S4", "S5", "S6"], "rewrite"))
+    with pytest.raises(ValidationError, match="in the plan's order"):
+        EditorNotes.model_validate(swapped, context=ctx)
+
+
+def _check_ctx():
+    return {"turns": {"S1.1", "S1.2", "S2.1"}, "last_turn": "S2.1", "catchphrase": CATCH,
+            "fact_ids": {"F1", "F2"}}
+
+
+def _finding(turn, text="Corrected words here.", facts=("F1",)):
+    return {"turn": turn, "claim": "a claim", "problem": "not in the paper (Section 3, page 4)",
+            "kind": "wrong", "corrected_text": text, "fact_ids": list(facts)}
+
+
+@pytest.mark.parametrize("findings,message", [
+    ([_finding("S9.1")], "S9.1: no such turn"),
+    ([_finding("S1.1"), _finding("S1.1")], "more than one finding"),
+    ([_finding("S1.2", facts=("F7",))], "unknown fact IDs"),
+    ([_finding("S2.1", text="That is all, goodbye.")], "must still end with"),
+])
+def test_factcheck_rules(findings, message):
+    with pytest.raises(ValidationError, match=message):
+        FactCheck.model_validate({"method_check": "Fine.", "findings": findings}, context=_check_ctx())
+
+
+def test_apply_corrections_keeps_speaker_and_recounts():
+    draft = Dialogue.model_validate({"segments": [{
+        "id": "S1", "part": "key_idea", "title": "T", "lead": "nora", "word_budget": 10, "words": 6,
+        "turns": [{"speaker": "nora", "text": "one two three", "fact_ids": ["F1"]},
+                  {"speaker": "theo", "text": "four five six", "fact_ids": []}]}]})
+    check = FactCheck.model_validate({"method_check": "Fine.", "findings": [_finding("S1.2", facts=("F2",))]})
+    out = apply_corrections(draft, check)
+    t = out.segments[0].turns[1]
+    assert (t.speaker, t.text, t.fact_ids) == ("theo", "Corrected words here.", ["F2"])
+    assert out.segments[0].words == 6 and out.segments[0].turns[0] == draft.segments[0].turns[0]
+
+
+def test_steps_4_and_5(committed_db, episode, tmp_path):  # noqa: F811
+    good = _good_replies()
+    client = FakeMistralClient({"metadata": [META], "brief": [brief_dict()], "plan": [plan_dict()],
+                                "dialogue": [good[k] for k in IDS]}, ocr_response=OCR)
+    data = tmp_path / "data"
+
+    def run(**kw):
+        run_episode(episode, steps=default_steps(), data_dir=data, config=CONFIG, client=client,
+                    engine=committed_db, say=lambda m: None, **kw)
+
+    run(to_step=3)
+    ws = Workspace(data, episode)
+
+    # The editor: S1 and S5 kept; S3 marked keep, but the rewritten S2 ends with the speaker S3's draft
+    # starts with, so S3 is rewritten anyway; S4's first rewrite is too short (length retry).
+    s2 = reply(OTHER[last(good["S1"])], 330, last=first(good["S3"]))
+    s3 = reply(OTHER[first(good["S3"])], 790)
+    s4_short = reply(OTHER[last(s3)], 300)
+    s4 = reply(OTHER[last(s3)], 450, last=OTHER[first(good["S5"])])
+    s6 = reply(OTHER[last(good["S5"])], 220, last="nora", ending=f"and that's the rule, {CATCH}.")
+    actions = {"S1": "keep", "S2": "rewrite", "S3": "keep", "S4": "rewrite", "S5": "keep", "S6": "rewrite"}
+    client.add("editor", notes({k: v for k, v in actions.items() if k != "S6"}), notes(actions))
+    client.add("rewrite", s2, s3, s4_short, s4, s6)
+    run(to_step=4)
+
+    edited = load_dialogue(ws.edited)
+    by_id = {s.id: s for s in edited.segments}
+    draft = {s.id: s for s in load_dialogue(ws.dialogue).segments}
+    assert by_id["S1"].kept and by_id["S5"].kept and by_id["S5"].turns == draft["S5"].turns
+    assert not by_id["S3"].kept and by_id["S3"].warnings[0].startswith("marked keep, but rewritten")
+    assert by_id["S4"].length_retry and not by_id["S4"].warnings
+    assert by_id["S6"].turns[-1].text.endswith(f"{CATCH}.")
+    assert load_notes(ws.editor_notes).segments[0].action == "keep"
+    assert sorted(p.name for p in ws.edited_segments_dir.iterdir()) == [f"{k}.json" for k in IDS]
+
+    note_reqs, rewrite_reqs = client.requests_for("editor"), client.requests_for("rewrite")
+    assert len(note_reqs) == 2 and len(rewrite_reqs) == 5
+    assert "one entry per segment in the plan's order" in note_reqs[1].messages[-1]["content"]
+    notes_user = note_reqs[0].messages[1]["content"]
+    assert "Task: pass 1, the notes" in notes_user and "S2.1 " in notes_user and "<check_findings>" in notes_user
+    assert "S1 72 to 92 words (draft" in notes_user  # the editor's length range, 90 to 115 %
+    # notes and rewrites share their long prefix (system message and context up to the findings): prompt cache
+    shared = notes_user.index("</check_findings>")
+    for req in rewrite_reqs:
+        assert req.messages[0]["content"] == note_reqs[0].messages[0]["content"]
+        assert req.messages[1]["content"][:shared] == notes_user[:shared]
+    s3_user = rewrite_reqs[1].messages[1]["content"]
+    assert "Task: pass 2, rewrite segment S3" in s3_user and "[S2 problem: Part 2]" in s3_user
+    assert "<notes>" in s3_user and "Short and repetitive" in s3_user
+    assert "has 300 words, but its budget is 450" in rewrite_reqs[3].messages[-1]["content"]
+    assert "Nora has the last turn" in rewrite_reqs[4].messages[1]["content"]
+    assert "short greeting" in rewrite_reqs[0].messages[1]["content"]  # S2 follows the jingle
+
+    # The fact check: the first answer names a turn that does not exist -> back to the model.
+    last_turn = f"S6.{len(by_id['S6'].turns)}"
+    fixed_last = f"So grow both together, {CATCH}."
+    client.add("factcheck",
+               {"method_check": "Fine.", "findings": [_finding("S9.1")]},
+               {"method_check": "The mechanism is right; the why is clear.",
+                "findings": [_finding("S3.2", text="They found the split is about even."),
+                             {**_finding(last_turn, text=fixed_last), "kind": "imprecise"}]})
+    run(to_step=5)
+
+    final = load_dialogue(ws.script)
+    assert final.segments[2].turns[1].text == "They found the split is about even."
+    assert final.segments[2].turns[1].speaker == by_id["S3"].turns[1].speaker
+    assert final.segments[-1].turns[-1].text == fixed_last
+    assert len(load_factcheck(ws.factcheck).findings) == 2
+    fc_user = client.requests_for("factcheck")[0].messages[1]["content"]
+    assert "<paper" in fc_user and "<script>" in fc_user and "S3.2 " in fc_user
+    with session_scope(committed_db) as s:
+        ep = s.get(Episode, episode)
+        assert ep.status == "finished" and ep.finished_at is not None and ep.current_step == 5
+
+    from andsoforth.pipeline.review import write_review
+
+    write_review(ws)
+    review = ws.review.read_text(encoding="utf-8")
+    for text in ("## Script (final, step 5)", "## Fact check (step 5)", "**S3.2** (wrong)", "<sub>*corrected*</sub>",
+                 "## Editor's notes (step 4)", "### S1 (keep)", "## Draft (dialogue, step 3)", "kept as drafted",
+                 "Editor, S3: marked keep", "Code checks on the script (final, step 5"):
+        assert text in review, text
+    assert (review.index("## Fact check") < review.index("## Script (final") < review.index("## Editor's notes")
+            < review.index("## Draft") < review.index("## Plan\n"))
+
+    # resume inside step 4: a lost segment is rewritten, the notes and other segments are kept
+    for path in (ws.edited, ws.edited_segments_dir / "S6.json", ws.factcheck, ws.script):
+        path.unlink()
+    client.add("rewrite", s6)
+    client.add("factcheck", {"method_check": "Fine.", "findings": []})
+    run(to_step=5)
+    assert len(client.requests_for("editor")) == 2 and len(client.requests_for("rewrite")) == 6
+    assert load_dialogue(ws.script).segments[2].turns[1].text == by_id["S3"].turns[1].text  # nothing corrected
+
+    # --from-step 4 removes the notes and the rewritten segments too
+    removed = reset_from(default_steps(), ws, load_settings(ws), 4)
+    assert {ws.editor_notes, ws.edited_segments_dir, ws.edited, ws.factcheck, ws.script} <= set(removed)
+    assert ws.dialogue.exists()
