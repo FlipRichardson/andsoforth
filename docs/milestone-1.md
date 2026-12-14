@@ -17,7 +17,7 @@ State at the end of session 2026-12-14/15 (all committed, last commit `29aebaf` 
 4. Bug fixed: the client retried read timeouts, so the long fact check was sent and billed several times; now no retry after a timeout, and `timeout_s` is 1,200.
 
 **Next, in this order:**
-1. **The owner reads and rates** `data/episodes/20261213-chinchilla-6d62/review.md` (the script, the fact-check report, the editor's notes). His notes on tone, hosts and depth go into the editor prompt before any further tuning.
+1. **The owner reads and rates** `data/episodes/20261213-chinchilla-6d62/review.md` (the script, the fact-check report, the editor's notes). The owner's notes on tone, hosts and depth go into the editor prompt before any further tuning.
 2. **Rerun steps 4 and 5 with editor v1.1** (built, not run; waiting for the owner's OK). First copy the current `04_notes.json`, `04_segments/`, `04_edited.json`, `05_factcheck.json`, `05_script.json` and `review.md` to `compare_v3/` in the episode folder. Then, from the repo root:
    `.\.venv\Scripts\python.exe -u -m andsoforth resume 20261213-chinchilla-6d62 --from-step 4`
    Expected about 10 calls, about 460,000 tokens in (about 280,000 cached) and 170,000 out, about 30 minutes. Compare with `compare_v3/`: does the one thing to remember appear only in its four places, does the worked example hold against every option (start near the optimum, not one token per parameter), is the analogy's break still there after the fact check, are S2/S3/S6 free of question runs (code check `question_run`), any new overclaims?
