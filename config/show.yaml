@@ -27,7 +27,8 @@ style_rules:
   - Biographical details only from the character cards and the show memory. Never invent new ones.
 
 # Matched case-insensitively at word boundaries by the code checks.
-# The first five come from SPEC section 5; the rest are proposals (owner review).
+# The first five come from SPEC section 5; the rest were proposed by Claude and
+# approved by the owner on 2026-12-26.
 banned_phrases:
   - delve
   - delving
@@ -36,7 +37,6 @@ banned_phrases:
   - game changer
   - Welcome back
   - Great question
-  # proposals:
   - after the break
   - stay tuned
   - buckle up

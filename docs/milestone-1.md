@@ -77,11 +77,14 @@ After the dialogue v2 run the plan was a list of edits; on the owner's request f
 - **Not in 1.10:** a dialogue v3 for the length shortfall. If the editor cannot bring the script to length, raise the writer's target or the 70 % retry threshold afterwards.
 - **Shared code:** step 3's prompt context and its segment call with the length retry are now helpers in `pipeline/dialogue.py`, used by the editor.
 
+## Decided on 2026-12-26
+
+- **Config proposals approved** (banned phrases, Nora's pet phrase, inferred card fields, arc shares of `briefing`, `deep_dive`, `debate`); recorded in `config/README.md`. The non-standard arc shares may still change after the first listening test.
+- **OK for the rerun of steps 4 and 5 with editor v1.1.**
+
 ## Waiting for the owner
 
 - Reading and rating the Chinchilla script (`review.md`).
-- OK for the rerun of steps 4 and 5 with editor v1.1 (see "Next session").
-- Review of config proposals (see `config/README.md`, section "Waiting for the owner's review"): banned-phrase proposals, Nora's pet phrase, card fields inferred from SPEC, arc shares of `briefing`, `deep_dive` and `debate`.
 - Pin a dated Mistral Large model ID? The API only reports `mistral-large-latest` (see `docs/llm-notes.md`).
 - Optional: read `data/episodes/20261213-chinchilla-6d62/review.md`.
 

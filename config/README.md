@@ -17,8 +17,10 @@ Show configuration, read at startup and validated with Pydantic (`backend/andsof
 - Only `true`/`false` are booleans (YAML 1.2). `off`, `on`, `yes`, `no` stay words, so `banter: off` works.
 - An episode copies its resolved profile into `episode.json` when it is created. Edits here affect new episodes only.
 
-## Waiting for the owner's review
+## Reviewed by the owner (2026-12-26)
 
-- `show.yaml`: banned phrases below the line `# proposals:`.
+All three proposals are approved and now count as decided:
+
+- `show.yaml`: the banned phrases beyond SPEC section 5.
 - `cast.yaml`: Nora's pet phrase "No, no, but listen." and the card fields inferred from the roles (expertise, excited by, annoyed by, how they disagree, would never).
-- `profiles.yaml`: arc shares of `briefing`, `deep_dive` and `debate` (`standard` follows SPEC 4.2).
+- `profiles.yaml`: the arc shares of `briefing`, `deep_dive` and `debate` (`standard` follows SPEC 4.2). They have still not been heard as audio, so they may change after the first listening test.
