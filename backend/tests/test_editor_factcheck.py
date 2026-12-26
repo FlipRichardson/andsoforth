@@ -190,9 +190,13 @@ def test_steps_4_and_5(committed_db, episode, tmp_path):  # noqa: F811
                  f"**Audit:** {len(audit)} claims in {len(audit)} turns: {len(audit) - 2} correct, 1 imprecise, 1 wrong.",
                  "<summary>The whole audit</summary>",
                  "## Editor's notes (step 4)", "### S1 (keep)", "## Draft (dialogue, step 3)", "kept as drafted",
-                 "Editor, S3: marked keep", "Code checks on the script (final, step 5"):
+                 "Editor, S3: marked keep", "Code checks on the script (final, step 5",
+                 # milestone 1.11: the questions quote the final script, corrections included
+                 "## Questions on the script", "On the final, step 5 script",
+                 "**The fact check rewrote 2 turns**"):
         assert text in review, text
-    assert (review.index("## Fact check") < review.index("## Script (final") < review.index("## Editor's notes")
+    assert (review.index("## Fact check") < review.index("## Questions on the script")
+            < review.index("## Script (final") < review.index("## Editor's notes")
             < review.index("## Draft") < review.index("## Plan\n"))
 
     # resume inside step 4: a lost segment is rewritten, the notes and other segments are kept

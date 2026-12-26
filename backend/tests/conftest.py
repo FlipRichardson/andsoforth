@@ -5,7 +5,7 @@ a fake MISTRAL_API_KEY, even if the developer's `.env` contains a real one
 (environment variables take priority over `.env`).
 
 Database tests run against PostgreSQL (TEST_DATABASE_URL, a separate
-`*_test` database), never SQLite. Start it with `wsl docker compose up -d db`.
+`*_test` database), never SQLite. Start it with `docker compose up -d db`.
 """
 import pytest
 from sqlalchemy import create_engine, text

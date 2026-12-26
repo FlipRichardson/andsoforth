@@ -3,8 +3,9 @@ owner judges content). Built from whatever outputs exist, without an LLM,
 after every run. Sections are added as later steps exist.
 
 Order: what needs attention first (warnings, computed checks, questions
-that quote the plan's own choices), then the plan with the fact texts next
-to each key point, then the brief as reference. Version 2 after the review
+that quote the plan's own choices and, once a script exists, the script's
+own lines), then the plan with the fact texts next to each key point, then
+the brief as reference. Version 2 after the review
 of the first Chinchilla run: v1 put the brief first, showed only fact IDs
 in the plan, and asked generic questions.
 
@@ -186,6 +187,122 @@ def _questions(ws: Workspace) -> list[str]:
     return ["## Questions for the owner", ""] + [f"{i}. {q}" for i, q in enumerate(qs, 1)] + [""]
 
 
+# --- questions on the script -------------------------------------------------------
+
+RESTATES = 0.55   # share of the one thing's content words in a turn that counts as restating it
+QUOTE_WORDS = 55  # longer quotes are cut; the whole turn is in the script below
+
+_FILLER = frozenset(
+    "a an and are as at be been but by can did do does for from get got had has have her him his how "
+    "into its just like more much my not now of off on only or our out she some than that the their "
+    "them then there these they this too was way were what when where which who why will with would "
+    "you your".split()
+)
+
+
+def _content_words(text: str) -> set[str]:
+    return {w for w in re.sub(r"[^a-z]+", " ", text.lower()).split() if len(w) > 2 and w not in _FILLER}
+
+
+def _restating(d: Dialogue, sentence: str) -> dict[str, list[str]]:
+    """Turn addresses per segment whose wording restates the sentence, as a share of its content words."""
+    target = _content_words(sentence)
+    if not target:
+        return {}
+    found: dict[str, list[str]] = {}
+    for seg in d.segments:
+        for i, t in enumerate(seg.turns, 1):
+            if len(target & _content_words(t.text)) / len(target) >= RESTATES:
+                found.setdefault(seg.id, []).append(f"{seg.id}.{i}")
+    return found
+
+
+def _quote(turn, address: str) -> str:
+    words = turn.text.split()
+    text = " ".join(words[:QUOTE_WORDS]) + (" [...]" if len(words) > QUOTE_WORDS else "")
+    return f"> **{turn.speaker.title()}** ({address}): {text}"
+
+
+def _moment_questions(p: PlanFile, corrected: set[str]) -> list[tuple[str, list[str]]]:
+    """One question per planned moment kind, naming the turns a correction touched in its segment."""
+    asks = (("prediction", "Does a host commit to a guess in their own words before the reveal?"),
+            ("analogy_breaks", "Does the break still teach something about the method?"),
+            ("mini_example", "Can you follow the arithmetic by ear, and does it hold against the best "
+                             "alternative rather than a straw man?"),
+            ("interim_summary", "Does it come after the hardest part, and would it catch up a listener "
+                                "who drifted off?"))
+    out = []
+    for kind, ask in asks:
+        planned = [(seg.id, m.description) for seg in p.segments for m in seg.moments if m.kind == kind]
+        if not planned:
+            continue
+        hit = sorted({a for seg_id, _ in planned for a in corrected if a.startswith(f"{seg_id}.")})
+        note = (f" The fact check rewrote {', '.join(hit)} in that segment, and a correction patches one turn "
+                f"without seeing the moment, so check this one first." if hit else "")
+        where = "; ".join(f"{seg_id}: {desc}" for seg_id, desc in planned)
+        out.append((f"**{kind.replace('_', ' ').capitalize()}** ({where}). {ask}{note}", []))
+    return out
+
+
+def _script_questions(ws: Workspace) -> list[str]:
+    """Reading questions on the script, each quoting the place it asks about (milestone 1.11)."""
+    if not ws.dialogue.exists() or not ws.plan.exists():
+        return []
+    label, d = _furthest(ws)
+    p = load_plan(ws.plan)
+    corrected = {c.turn for c in load_factcheck(ws.factcheck).findings} if ws.factcheck.exists() else set()
+    qs: list[tuple[str, list[str]]] = []
+
+    said = _restating(d, p.one_thing_to_remember)
+    where = ("; ".join(f"{seg_id} ({', '.join(a)})" for seg_id, a in said.items())
+             if said else "nowhere in these words")
+    qs.append((f"**The one thing to remember:** *{p.one_thing_to_remember}* Restated in {where}. It belongs in "
+               f"four places only: hinted in the cold open, worked out in the key idea, the interim summary, "
+               f"and once more in the wrap-up in different words. Is it anywhere else?", []))
+
+    cold = next((seg for seg in d.segments if seg.part == "cold_open"), None)
+    if cold:
+        qs.append((f"**Cold open** ({cold.words} words, type *{p.cold_open_type}*). Does it make you curious "
+                   f"without giving the answer away?",
+                   [_quote(t, f"{cold.id}.{i}") for i, t in enumerate(cold.turns, 1)]))
+
+    body = [seg for seg in d.segments if seg.part != "cold_open"]
+    if body:
+        qs.append(("**Greeting.** Does it introduce the paper by ear: what it is about, the first author and "
+                   "colleagues, the year?", [_quote(body[0].turns[0], f"{body[0].id}.1")]))
+
+    qs += _moment_questions(p, corrected)
+    qs.append((f"**Disagreement:** *{p.disagreement}* In the script, is it argued on both sides, or does one "
+               f"host give in after a turn?", []))
+
+    longest: dict[str, tuple[int, str, object]] = {}
+    for seg in d.segments:
+        for i, t in enumerate(seg.turns, 1):
+            if len(t.text.split()) > longest.get(t.speaker, (0,))[0]:
+                longest[t.speaker] = (len(t.text.split()), f"{seg.id}.{i}", t)
+    if len(longest) > 1:
+        qs.append(("**Two voices.** These are each host's longest turn. With the names removed, could you tell "
+                   "who is speaking?", [_quote(t, a) for _, a, t in (longest[k] for k in sorted(longest))]))
+
+    if corrected:
+        qs.append((f"**The fact check rewrote {len(corrected)} turns** ({', '.join(sorted(corrected))}), each one "
+                   f"on its own. Do they still answer what the turn before them asked?", []))
+
+    last = d.segments[-1]
+    qs.append((f"**Sign-off** ({p.signoff_by.capitalize()} has it this episode). Is the catchphrase worked into "
+               f"the sentence rather than tacked on?",
+               [_quote(last.turns[-1], f"{last.id}.{len(last.turns)}")]))
+
+    out = ["## Questions on the script", "",
+           f"*On the {label} script. Each question quotes the place it asks about; the whole script is below.*", ""]
+    for i, (question, quotes) in enumerate(qs, 1):
+        out.append(f"{i}. {question}")
+        for quote in quotes:
+            out += ["", f"   {quote}"]
+        out.append("")
+    return out
+
+
 # --- script, plan and brief ---
 
 def _furthest(ws: Workspace) -> tuple[str, Dialogue] | None:
@@ -361,7 +478,7 @@ def write_review(ws: Workspace) -> None:
     lines = _header(ws) + _warnings(ws)
     if ws.dialogue.exists():
         lines += _script_checks(ws) + _factcheck(ws)
-    lines += _checks(ws) + _questions(ws)
+    lines += _checks(ws) + _questions(ws) + _script_questions(ws)
     if ws.dialogue.exists():
         lines += _script(ws) + _editor_notes(ws) + _draft(ws)
     if ws.plan.exists():
