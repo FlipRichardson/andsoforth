@@ -119,6 +119,18 @@ def test_corrections_flag_the_moments_they_touch(tmp_path):
     assert "**The fact check rewrote 1 turns** (S3.3)" in text
 
 
+def test_quotes_indent_under_two_digit_markers(tmp_path):
+    """A quote under item 10 needs four spaces, or the blockquote falls out of the list."""
+    lines = _script_questions(_workspace(tmp_path))
+    numbered = {line.split(".")[0]: line for line in lines if line[:1].isdigit()}
+    assert "10" in numbered, "this fixture should produce at least ten questions"
+    for i, line in enumerate(lines):
+        if line.startswith("10. "):
+            quote = next(q for q in lines[i + 1:] if q.strip().startswith(">"))
+            assert quote.startswith("    >"), quote
+            break
+
+
 def test_no_questions_without_a_script(tmp_path):
     ws = Workspace(tmp_path, "20261227-test-0002")
     ws.root.mkdir(parents=True)

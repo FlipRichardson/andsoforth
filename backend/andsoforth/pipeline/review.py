@@ -296,9 +296,10 @@ def _script_questions(ws: Workspace) -> list[str]:
     out = ["## Questions on the script", "",
            f"*On the {label} script. Each question quotes the place it asks about; the whole script is below.*", ""]
     for i, (question, quotes) in enumerate(qs, 1):
-        out.append(f"{i}. {question}")
-        for quote in quotes:
-            out += ["", f"   {quote}"]
+        marker = f"{i}. "
+        out.append(f"{marker}{question}")
+        for quote in quotes:  # continuation lines line up under the text, not the marker ("10. " is four wide)
+            out += ["", " " * len(marker) + quote]
         out.append("")
     return out
 
