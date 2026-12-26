@@ -42,7 +42,7 @@ The owner judges content. Before each paid run: ask, state the expected cost, an
 | 1.8 | Step 3: dialogue per segment, word budget 70 to 130 %, one retry | done (`0209ef1`); v1 on Chinchilla: correct and on length, but a recital; v2 (`4bb35b7`) on Chinchilla 2026-12-14: clean by the code checks, but short and repetitive across segments |
 | 1.9 | Code checks (SPEC 5), plus em dashes | done (`678b85c`, `48bb7ce`, `4bb35b7`): `pipeline/checks.py`, shown in `review.md`; thresholds to be tuned on real scripts |
 | 1.10 | Steps 4 and 5: editor (notes, then rewrite per segment), fact check with corrections; repeated-fact checks | done (`11af0f2`); on Chinchilla 2026-12-14: editor good, fact check v1 missed three known errors |
-| 1.11 | `review.md` per episode with listening/reading questions | brief, plan, script, fact-check report, editor's notes and draft done; questions for the script open |
+| 1.11 | `review.md` per episode with listening/reading questions | done (`ff6f68c`): brief, plan, script, fact-check report, editor's notes and draft, plus "Questions on the script" quoting the one thing's restatements, the cold open, the greeting, each host's longest turn and the sign-off |
 | 1.12 | Real runs: Chinchilla, BatchNorm, third paper; report tokens and OCR pages | open (Chinchilla through step 3 once) |
 
 ## Prompt versions
