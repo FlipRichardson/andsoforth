@@ -19,9 +19,9 @@ State at the end of session 2026-12-14/15 (all committed, last commit `29aebaf` 
 **Next, in this order:**
 1. **The owner reads and rates** `data/episodes/20261213-chinchilla-6d62/review.md` (the script, the fact-check report, the editor's notes). The owner's notes on tone, hosts and depth go into the editor prompt before any further tuning.
 2. **Rerun steps 4 and 5 with editor v1.1** (built, not run; waiting for the owner's OK). First copy the current `04_notes.json`, `04_segments/`, `04_edited.json`, `05_factcheck.json`, `05_script.json` and `review.md` to `compare_v3/` in the episode folder. Then, from the repo root:
-   `.\.venv\Scripts\python.exe -u -m andsoforth resume 20261213-chinchilla-6d62 --from-step 4`
+   `.venv/bin/python -u -m andsoforth resume 20261213-chinchilla-6d62 --from-step 4`
    Expected about 10 calls, about 460,000 tokens in (about 280,000 cached) and 170,000 out, about 30 minutes. Compare with `compare_v3/`: does the one thing to remember appear only in its four places, does the worked example hold against every option (start near the optimum, not one token per parameter), is the analogy's break still there after the fact check, are S2/S3/S6 free of question runs (code check `question_run`), any new overclaims?
-3. **Then 1.11 and 1.12:** reading questions for the script in `review.md`; real runs on BatchNorm and the owner's paper (create with `.\.venv\Scripts\python.exe -u -m andsoforth run <pdf>`; all steps 0 to 5 cost roughly 20 calls, about 850,000 tokens in, half of it cached, and 270,000 out, plus OCR).
+3. **Then 1.11 and 1.12:** reading questions for the script in `review.md`; real runs on BatchNorm and the owner's paper (create with `.venv/bin/python -u -m andsoforth run <pdf>`; all steps 0 to 5 cost roughly 20 calls, about 850,000 tokens in, half of it cached, and 270,000 out, plus OCR).
 
 **Open questions for the owner** (see also "Waiting for the owner" below): the config proposals in `config/README.md`, pinning a dated Mistral Large model ID.
 
@@ -63,7 +63,7 @@ Each prompt's header lists what changed and why; the evidence is in `docs/llm-no
 ## Episodes
 
 - `20261213-chinchilla-6d62` (`data/inbox/ml/chinchilla.pdf`): status `finished` (through step 5). Files: brief 2.1, plan 2.1, dialogue v2 (`03_dialogue.json`, segments in `03_segments/`), editor notes and rewrite (`04_notes.json`, `04_segments/`, `04_edited.json`), fact check (`05_factcheck.json`, `05_script.json`), `review.md` with script checks, plan checks, questions, script, plan and brief. Earlier versions in the episode folder: `compare_v1/` (brief and plan v1), `compare_v2/` (brief v2, plan v2, dialogue v1 and their `review.md`).
-- Not created yet: BatchNorm (`data/inbox/ml/batchnorm.pdf`) and the owner's paper (`data/inbox/ml/Solar RRL - 2022 - Kunze - Contactless Inline IV Measurement of Solar Cells Using an Empirical Model-1.pdf`, 10 pages, two columns, no appendix, channel `ml`: the core is a CNN). Create with `.\.venv\Scripts\python.exe -m andsoforth run <pdf> --to-step 2` (or further).
+- Not created yet: BatchNorm (`data/inbox/ml/batchnorm.pdf`) and the owner's paper (`data/inbox/ml/Solar RRL - 2022 - Kunze - Contactless Inline IV Measurement of Solar Cells Using an Empirical Model-1.pdf`, 10 pages, two columns, no appendix, channel `ml`: the core is a CNN). Create with `.venv/bin/python -m andsoforth run <pdf> --to-step 2` (or further).
 
 ## 1.10 as built (owner's decision 2026-12-14)
 
@@ -125,11 +125,12 @@ Session 2026-12-15:
 
 ## Environment notes
 
-- Python 3.12 venv in `.venv/`; `py` starts 3.13, so do not use it. Git Bash has no `python` on its PATH.
-- Docker Engine in WSL Ubuntu: `wsl docker compose up -d db`; container `andsoforth-db-1`, volume `andsoforth_db-data`, test database `andsoforth_test`. Dev database is at migration `0002`.
-- Tests: `.\.venv\Scripts\python.exe -m pytest backend -q` (needs the database running; tests never call the API).
-- `review.md` can be rebuilt at any time without cost: `.\.venv\Scripts\python.exe -m andsoforth review <id>`.
+Since 2026-12-26 the work happens on the owner's **Linux Mint 22.3** laptop (Ubuntu noble base). Sessions up to 2026-12-15 ran on Windows; the older commands in `docs/llm-notes.md` and in this file's history show `.venv\Scripts\python.exe` and `wsl docker ...`.
+
+- Python 3.12 venv in `.venv/`: `.venv/bin/python`. The system `python3` is also 3.12 but has none of the dependencies.
+- Docker Engine and compose from apt (`docker.io`, `docker-compose-v2`): `docker compose up -d db`; container `andsoforth-db-1`, volume `andsoforth_db-data`, test database `andsoforth_test`.
+- Tests: `.venv/bin/python -m pytest backend -q` (needs the database running; tests never call the API).
+- `review.md` can be rebuilt at any time without cost: `.venv/bin/python -m andsoforth review <id>`.
 - Prompts are loaded once per process, so a running episode keeps one prompt version even if the file changes meanwhile.
 - Run paid steps with `python -u` and redirect to a log, so progress is visible; long calls (fact check about 8 minutes) are normal.
-- In the PowerShell tool, start commands with `Set-Location` to the repo root or use the absolute path to `.venv\Scripts\python.exe`: after a Bash `cd` into an episode folder, the relative path failed silently in a background run.
-- Do not edit files with PowerShell `Get-Content`/`Set-Content`: Windows PowerShell 5.1 reads UTF-8 as ANSI and writes a BOM (it broke the "×" in `review.py` once). Python scripts writing bytes with LF, or the editor tools, are safe; `.gitattributes` wants LF.
+- **The Windows machine still holds the only copy of the first Chinchilla episode** (`data/episodes/20261213-chinchilla-6d62/`, including `review.md` and the `compare_*` folders) and its Postgres rows. `data/` is not in Git. The owner decided on 2026-12-26 to rebuild steps 0 to 3 on Linux rather than copy it across, so the script he rates is a fresh run.

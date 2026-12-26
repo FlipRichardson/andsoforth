@@ -27,13 +27,13 @@ Everything is in **English**: code, identifiers, comments, commit messages, prom
 ## Technology
 
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Alembic **from the very first table** (no `init_db.py` shortcut), httpx, Pydantic for every LLM output.
-- **Database:** PostgreSQL 16, **also locally** via `wsl docker compose up -d db` (Docker Engine runs inside WSL Ubuntu, no Docker Desktop). No SQLite (it does not enforce foreign keys by default; in PaperPulse this caused a bug that only showed up on the Pi).
+- **Database:** PostgreSQL 16, **also locally** via `docker compose up -d db`. No SQLite (it does not enforce foreign keys by default; in PaperPulse this caused a bug that only showed up on the Pi).
 - **Frontend (milestone 4):** React 19, Vite, Tailwind CSS v4, JavaScript without TypeScript. **One file per component**, not everything in `App.jsx`.
 - **Renderer:** `renderer/` is finished and tested (see `docs/tuning-log.md`). Standard library only. Do not rewrite it, only integrate it; changes to the sound only after asking and with a listening test.
 - **Audio:** ffmpeg for MP3 export, ID3 chapters and true peak.
 - **Tests:** pytest for the backend, Playwright for the UI.
 - **Ports on the Pi:** `127.0.0.1:80` and Tailscale `8443` belong to PaperPulse. We use `127.0.0.1:8081` and `tailscale serve --https=8444`, configurable via `.env`.
-- **Development machine:** Windows (PowerShell). Use the project venv: `.venv\Scripts\python.exe` (Python 3.12). **Not `py`**: it starts Python 3.13. Git Bash has no `python` on its PATH. Docker only via `wsl docker ...`. The Pi runs Linux (arm64): Docker images must build for `linux/arm64`.
+- **Development machine:** Linux Mint 22.3 (Ubuntu noble base) since 2026-12-26. Use the project venv: `.venv/bin/python` (Python 3.12). Docker Engine and the compose plugin come from apt (`docker.io`, `docker-compose-v2`). The Pi runs Linux (arm64): Docker images must build for `linux/arm64`. Sessions before 2026-12-26 ran on Windows with `.venv\Scripts\python.exe` and `wsl docker ...`; older notes in `docs/` still show those commands.
 - **Progress:** the current milestone's plan and status are in `docs/milestone-<n>.md`. Read it at the start of a session and keep it up to date after each step.
 
 ## Structure
