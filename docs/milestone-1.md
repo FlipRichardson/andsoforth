@@ -51,7 +51,7 @@ The owner judges content. Before each paid run: ask, state the expected cost, an
 |---|---|---|
 | `metadata.md` | 1 | yes (Chinchilla) |
 | `brief.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
-| `plan.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
+| `plan.md` | 2.2 | v1, v2 and 2.1 on Chinchilla; 2.2 (one thing: 25 words, no dashes) not yet |
 | `dialogue.md` | 2 | v1 and v2 on Chinchilla |
 | `editor.md` | 1.1 | v1 on Chinchilla; 1.1 not yet |
 | `factcheck.md` | 2 | v1 on Chinchilla (missed known errors); v2 on Chinchilla (5 valid findings) |

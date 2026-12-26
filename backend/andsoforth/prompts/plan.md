@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2.1 (2026-12-13).
+Version 2.2 (2026-12-27).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -11,8 +11,16 @@ Decides what is said in which order and who leads, not the wording.
 The arc follows the listener's questions, not the paper's sections (SPEC
 4.2). The code checks the hard rules (arc order, required moments and their
 place, fact IDs, total length, cold-open length, segment count, minimum
-segment length) and sends violations back. There is no show memory and no
+segment length, and the one thing to remember: at most 25 words, no
+dashes) and sends violations back. There is no show memory and no
 archive yet (milestone 5), so: no callbacks to earlier episodes.
+
+Change in version 2.2, from the run of 2026-12-27 (docs/llm-notes.md):
+- **The one thing to remember is one sentence the listener can repeat**,
+  at most 25 words, no dashes. Say the single thing that stays, not the
+  paper's summary. 2.1 produced 38 words in three clauses joined by an em
+  dash, which no listener can repeat and which cannot be placed in its four
+  planned spots as one idea. Checked in code.
 
 Changes in version 2, from the critical review of the first Chinchilla run
 (docs/llm-notes.md):

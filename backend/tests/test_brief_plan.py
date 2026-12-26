@@ -70,6 +70,10 @@ def test_saved_plan_loads_without_context():
     (lambda p: (p["segments"][3]["moments"].pop(), p["segments"][4]["moments"].pop()), "2 to 4 light_moment"),
     (lambda p: p["segments"][1].update(id="S7"), "id 'S2'"),
     (lambda p: p["segments"][4].update(word_budget=120), "S5: at least 150 words"),
+    # the one thing to remember stays repeatable by ear (2026-12-27 run: 38 words with an em dash)
+    (lambda p: p.update(one_thing_to_remember=" ".join(["word"] * 26)), "has 26 words: at most 25"),
+    (lambda p: p.update(one_thing_to_remember="Grow the model \u2014 and the data \u2014 together."),
+     "must not contain an em or en dash"),
 ])
 def test_plan_hard_rules(change, message):
     p = plan_dict()

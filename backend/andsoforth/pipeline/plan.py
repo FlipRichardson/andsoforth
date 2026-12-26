@@ -10,6 +10,7 @@ Soft rules (warnings -> review.md): see plan_warnings.
 
 Output: 02_plan.json (the plan plus signoff_by, target_words, warnings).
 """
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationInfo, model_validator
@@ -51,6 +52,8 @@ ALWAYS_REQUIRED = [
 LIGHT_MOMENTS = {"off": (0, 0), "light": (1, 2), "playful": (2, 4)}
 COLD_OPEN_WORDS = (40, 120)  # 20 to 40 seconds at about 150 words per minute, with slack
 MIN_SEGMENT_WORDS = 150      # about a minute; shorter segments make choppy chapters (plan v1 review)
+ONE_THING_WORDS = 25   # the key message has to be repeatable by ear after hearing it once
+DASH = re.compile(r"[\u2014\u2013]")  # em and en dash: spoken text never has them (SPEC 5)
 EXTRA_SEGMENTS = 3           # at most len(arc) + 3 segments: room to split the key idea, not to slice everything
 NO_MEMORY_YET = "callback to an earlier episode"  # needs the show memory (milestone 5)
 
@@ -74,7 +77,10 @@ class Segment(BaseModel):
 
 class Plan(BaseModel):
     episode_title: str = Field(description="Episode title for podcast apps: short, concrete, no clickbait")
-    one_thing_to_remember: str = Field(description="The key message in one sentence, in the hosts' own words")
+    one_thing_to_remember: str = Field(
+        description="The key message in the hosts' own words: ONE sentence of at most 25 words that a "
+                    "listener can repeat after hearing it once. No dashes, no semicolons, no list of "
+                    "three claims. Say the one thing that stays, not a summary of the paper")
     cold_open_type: str | None = Field(description="One of the allowed cold-open types, or null without cold open")
     disagreement: str = Field(description="The real point of disagreement: the question, and who argues which side")
     segments: list[Segment] = Field(min_length=2)
@@ -120,6 +126,16 @@ class Plan(BaseModel):
                 errors.append(f"cold_open_type must be one of {ctx['cold_open_types']}")
         elif self.cold_open_type is not None:
             errors.append("cold_open_type must be null: this episode has no cold open")
+
+        # the one thing to remember: one sentence the listener can repeat (plan 2.1 run 2026-12-27
+        # produced 38 words in three clauses joined by an em dash)
+        words = len(self.one_thing_to_remember.split())
+        if words > ONE_THING_WORDS:
+            errors.append(f"one_thing_to_remember has {words} words: at most {ONE_THING_WORDS}. It is one "
+                          f"sentence a listener can repeat after hearing it once, not a summary of the paper")
+        if DASH.search(self.one_thing_to_remember):
+            errors.append("one_thing_to_remember must not contain an em or en dash: it is spoken aloud. "
+                          "Use a comma, or say less")
 
         # moments
         kinds = [m.kind for s in segs for m in s.moments]
