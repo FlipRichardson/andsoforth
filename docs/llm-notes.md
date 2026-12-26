@@ -2,6 +2,25 @@
 
 Findings from real calls. Newest first.
 
+## 2026-12-27: Chinchilla rebuilt on Linux, steps 0 to 5 (run in progress)
+
+First run on the owner's Linux laptop, and the first run of **editor 1.1**. The Windows machine kept the earlier episode, so this is a fresh `20261227-chinchilla-12ce`, not a resume. Prompts: metadata 1, brief 2.1, plan 2.1, dialogue 2, editor 1.1, factcheck 2.
+
+**Step 0 and 1.** OCR of the 36-page PDF and the metadata call behaved exactly as on Windows. Brief 2.1: **40 facts, 8 key results** (the 2026-12-14 run gave 40 and 9), in 76 s.
+
+**Step 2, plan 2.1: nine segments this time, against seven before.** Title *The Equal Scaling Rule*, cold open type *Theo's skepticism*, sign-off Nora, 2,251 words for a target of 2,250. The arc put three segments in the key idea (S3, S4, S5) and two in "does it work?" (S6, S7). Nine is the hard maximum (arc parts plus three), so the plan took every segment it was allowed. The consequence is small segments: six of the nine have budgets of 225 to 264 words, barely above the 150-word floor, which makes choppy chapters and leaves little room to work an idea out.
+
+**Three problems in the plan, two of them already known:**
+
+1. **Numbers per segment are still ignored** (third run in a row). S2 has 13 numbers in its key points, S6 has 12, S8 has 7, S4 and S7 have 5 each. Plan 2.1's prose rule "about three numbers per segment at most" has now failed on every run it has had, with the numbers simply moved around between runs (plan 2.1 on 2026-12-14: S5 had 20, S6 had 11). The prose rule does not work. The open design point stands and should be built: give the plan a **separate field for the numbers the listener actually hears**, and check it in code, instead of asking for restraint in prose.
+
+2. **S8 ("so what?") is a dumping ground.** It is the one oversized segment (382 words) and it reuses F3, F5, F6, F10 and F28, every one of them already placed in an earlier segment — which is where all five repeated-fact flags come from. Its four key points restate the allocation rule (S4's job), restate "four times smaller than Gopher" (S5's job), and then add data-mixture trivia (Wikipedia seen about 3.4 times, GitHub 0.13) and the toxicity caveat. The plan prompt's "each argument or limitation in one place only" is being read as applying to arguments but not to the closing segment. The repetition pattern differs from the 2026-12-14 run, where the main rule was spread over S3, S4, S6 and S7; here it is concentrated in one segment, which is easier for the editor to fix but just as wrong in the plan.
+
+3. **S5 has no planned moment at all** (264 words), and its three key points are nothing but model sizes and token counts (40 to 70 billion, 70 billion on 1.4 trillion, 280 billion). A dry stretch in the middle of the key idea, flagged by the plan check.
+
+**New finding: the one thing to remember is not one sentence.** Plan 2.1 produced 38 words in three clauses joined by an em dash: *"When you get more training compute, grow the model and the training data at the same rate — today's biggest models are under-trained, and a smaller model trained on much more data with the same budget performs better."* The prompt asks for "the key message in one sentence, in the hosts' own words", and `review.md` asks the owner whether a listener could repeat it; this one cannot be repeated, and it bundles three claims, so "say it in its four planned places only" cannot be checked against it meaningfully either. It also contains an **em dash**, which the script checks ban — the dialogue step has to rephrase it rather than quote it. The field needs a word cap and the same no-dash rule as the script, both checkable in code.
+
+
 ## 2026-12-15: fact check v2 on the edited Chinchilla script (step 5 only)
 
 **Run:** 1 call, 38,592 tokens in (38,400 cached: the stopped attempts had reached Mistral, which confirms they were billed), 62,379 out (51,215 reasoning), 457 s. Above the old 300 s timeout, as suspected.
