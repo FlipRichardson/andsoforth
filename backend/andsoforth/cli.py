@@ -212,11 +212,31 @@ def cmd_status(args: argparse.Namespace) -> int:
             for step in make_steps():
                 mark = "done" if step.is_done(ws, settings) else "-"
                 lines.append(f"  step {step.number} {step.name:<10} {mark}")
-        totals = LlmLog(ws.llm_log_dir).totals() if ws.llm_log_dir.exists() else None
-        if totals:
-            lines.append(f"llm calls: {totals.calls}, tokens in {totals.prompt_tokens:,}, out {totals.completion_tokens:,}")
+        if ws.settings_file.exists():
+            pages = _ocr_pages(ws, load_settings(ws).source_numbers)
+            if pages:
+                lines.append(f"ocr:       {pages} pages")
+        if ws.llm_log_dir.exists():
+            log = LlmLog(ws.llm_log_dir)
+            if (totals := log.totals()).calls:
+                lines.append(f"llm:       {totals.line()}")
+                for step, t in log.by_step().items():
+                    lines.append(f"  {step:<10} {t.line()}")
         print("\n".join(lines))
     return 0
+
+
+def _ocr_pages(ws, source_numbers: list[int]) -> int:
+    """Pages billed by Mistral OCR, from the saved raw responses (milestone 1.12 reports them)."""
+    from .pipeline.workspace import read_json
+
+    total = 0
+    for n in source_numbers:
+        path = ws.ocr_raw(n)
+        if path.exists():
+            usage = (read_json(path) or {}).get("usage_info") or {}
+            total += usage.get("pages_processed", 0)
+    return total
 
 
 def _step(value: str) -> int:

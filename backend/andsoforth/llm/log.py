@@ -17,9 +17,31 @@ from .client import ChatRequest, ChatResult
 
 @dataclass
 class LogTotals:
+    """What a run cost. Cached and reasoning tokens come from Mistral's
+    `usage_raw`: caching needs a call or two to warm up, and reasoning is
+    billed as completion tokens, so both belong in every report (SPEC 2)."""
     calls: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    cached_tokens: int = 0
+    reasoning_tokens: int = 0
+    seconds: float = 0.0
+
+    def add(self, entry: dict) -> None:
+        usage = entry.get("usage") or {}
+        raw = entry.get("usage_raw") or {}
+        self.calls += 1
+        self.prompt_tokens += usage.get("prompt_tokens", 0)
+        self.completion_tokens += usage.get("completion_tokens", 0)
+        self.cached_tokens += (raw.get("prompt_tokens_details") or {}).get("cached_tokens", 0)
+        self.reasoning_tokens += (raw.get("completion_tokens_details") or {}).get("reasoning_tokens", 0)
+        self.seconds += entry.get("duration_s") or 0.0
+
+    def line(self) -> str:
+        return (f"{self.calls} call{'' if self.calls == 1 else 's'}, {self.prompt_tokens:,} in "
+                f"({self.cached_tokens:,} cached), "
+                f"{self.completion_tokens:,} out ({self.reasoning_tokens:,} reasoning), "
+                f"{self.seconds / 60:.0f} min")
 
 
 class LlmLog:
@@ -68,15 +90,22 @@ class LlmLog:
         path.write_text(json.dumps(entry, ensure_ascii=False, indent=2), encoding="utf-8")
         return path
 
+    def _entries(self) -> list[dict]:
+        return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(self.folder.glob("*.json"))]
+
     def totals(self) -> LogTotals:
         t = LogTotals()
-        for path in sorted(self.folder.glob("*.json")):
-            entry = json.loads(path.read_text(encoding="utf-8"))
-            t.calls += 1
-            usage = entry.get("usage") or {}
-            t.prompt_tokens += usage.get("prompt_tokens", 0)
-            t.completion_tokens += usage.get("completion_tokens", 0)
+        for entry in self._entries():
+            t.add(entry)
         return t
+
+    def by_step(self) -> dict[str, LogTotals]:
+        """Totals per pipeline step, in the order the steps first ran, for the session report
+        that milestone 1.12 asks for (tokens per step, not just a grand total)."""
+        out: dict[str, LogTotals] = {}
+        for entry in self._entries():
+            out.setdefault(entry.get("step") or "?", LogTotals()).add(entry)
+        return out
 
 
 def _schema_name(response_format: dict[str, Any] | None) -> str | None:

@@ -88,6 +88,48 @@ def test_label_and_totals(tmp_path):
     assert totals.calls == 2 and totals.prompt_tokens > 0
 
 
+def test_cached_and_reasoning_tokens_per_step(tmp_path):
+    """The session report (milestone 1.12) needs cached and reasoning tokens per step.
+    Both sit in Mistral's usage_raw: caching warms up over the first calls, and
+    reasoning is billed as completion tokens."""
+    folder = tmp_path / "llm_log"
+    folder.mkdir()
+
+    def entry(number, step, prompt, completion, cached, reasoning, seconds):
+        (folder / f"{number:03d}_{step}_a1.json").write_text(json.dumps({
+            "step": step,
+            "usage": {"prompt_tokens": prompt, "completion_tokens": completion},
+            "usage_raw": {"prompt_tokens_details": {"cached_tokens": cached},
+                          "completion_tokens_details": {"reasoning_tokens": reasoning}},
+            "duration_s": seconds,
+        }), encoding="utf-8")
+
+    entry(1, "brief", 32_100, 10_522, 0, 3_239, 76.0)
+    entry(2, "dialogue", 20_000, 9_000, 0, 8_000, 120.0)
+    entry(3, "dialogue", 30_000, 9_000, 25_000, 8_000, 180.0)
+
+    log = LlmLog(folder)
+    totals = log.totals()
+    assert (totals.calls, totals.prompt_tokens, totals.completion_tokens) == (3, 82_100, 28_522)
+    assert totals.cached_tokens == 25_000 and totals.reasoning_tokens == 19_239
+    assert totals.line() == "3 calls, 82,100 in (25,000 cached), 28,522 out (19,239 reasoning), 6 min"
+
+    by_step = log.by_step()
+    assert list(by_step) == ["brief", "dialogue"]          # the order the steps first ran
+    assert by_step["dialogue"].calls == 2
+    assert by_step["dialogue"].cached_tokens == 25_000     # the cache warmed up on the second call
+    assert by_step["brief"].line().startswith("1 call, ")  # not "1 calls"
+
+
+def test_totals_survive_logs_without_usage(tmp_path):
+    """A failed call is logged without usage; it must not break the report."""
+    folder = tmp_path / "llm_log"
+    folder.mkdir()
+    (folder / "001_brief_a1.json").write_text(json.dumps({"step": "brief", "error": "boom"}), encoding="utf-8")
+    totals = LlmLog(folder).totals()
+    assert totals.calls == 1 and totals.prompt_tokens == 0 and totals.cached_tokens == 0
+
+
 def test_key_never_written_to_log(tmp_path):
     client = FakeMistralClient({"brief": ["bad", {"title": "a", "score": 1}]})
     log = LlmLog(tmp_path / "llm_log")
