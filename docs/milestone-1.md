@@ -6,26 +6,24 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 ## Next session: start here
 
-State at the end of session 2026-12-14/15 (all committed, last commit `29aebaf` plus this handover; 138 tests pass; nothing pushed):
+State at the end of session 2026-12-26/27 (all committed through `22575ad`, in sync with `origin/main`; 138 tests pass on Linux).
 
-**Where Chinchilla stands.** `20261213-chinchilla-6d62` is `finished` through step 5. Its `review.md` holds the current best script: brief 2.1, plan 2.1, dialogue v2, editor v1 (two passes), fact check v2 (5 corrections applied and marked *corrected*). 2,188 words, about 14.6 minutes. Earlier versions in the episode folder: `compare_v1/`, `compare_v2/` (dialogue v1), `compare_fc_v1/` (the fact check v1 result).
+**The machine changed.** The owner now works on his Linux Mint laptop; the Windows machine is out of the picture. Setup here is done and verified: `.venv/bin/python` (3.12.3) with all dependencies, Docker Engine and compose from apt, `andsoforth-db-1` at migration `0002`, `MISTRAL_API_KEY` in `.env`, and `data/inbox/ml/` with `chinchilla.pdf` (36 pages), `batchnorm.pdf` (11 pages) and the owner's solar-cell paper. `doctor` is green and the test suite passes.
 
-**What happened this session** (details and evidence in `docs/llm-notes.md`, newest entries first):
-1. Rerun from step 1 with brief 2.1, plan 2.1, dialogue v2: clean by the code checks, but 82 % of the length, repetitive across segments, partly a quiz.
-2. Built 1.10, the editor in two passes (notes on the whole draft, then a rewrite per segment), on the owner's request for the best results rather than a list of edits. On Chinchilla: 97 % of the length, the why explained, the prediction lands; but the rewrite introduced overclaims.
-3. Fact check v1 found nothing; v2 (structured audit of every claim, coverage checked in code) found 5 valid problems on the same script.
-4. Bug fixed: the client retried read timeouts, so the long fact check was sent and billed several times; now no retry after a timeout, and `timeout_s` is 1,200.
+**No episodes exist on this machine.** `data/` is not in Git, so the first Chinchilla episode (`20261213-chinchilla-6d62`, its `review.md` and the `compare_*` folders) stayed on Windows. The owner decided on 2026-12-26 to **rebuild steps 0 to 5 here** rather than copy the folder and the database rows across. The script he rates will therefore be a fresh run, not the one described in `docs/llm-notes.md`; with dialogue at temperature 0.7 to 0.8 it will differ.
+
+**Decided on 2026-12-26:** the config proposals are approved (`config/README.md`) and the editor v1.1 run has the owner's OK.
 
 **Next, in this order:**
-1. **The owner reads and rates** `data/episodes/20261213-chinchilla-6d62/review.md` (the script, the fact-check report, the editor's notes). The owner's notes on tone, hosts and depth go into the editor prompt before any further tuning.
-2. **Rerun steps 4 and 5 with editor v1.1** (built, not run; waiting for the owner's OK). First copy the current `04_notes.json`, `04_segments/`, `04_edited.json`, `05_factcheck.json`, `05_script.json` and `review.md` to `compare_v3/` in the episode folder. Then, from the repo root:
-   `.venv/bin/python -u -m andsoforth resume 20261213-chinchilla-6d62 --from-step 4`
-   Expected about 10 calls, about 460,000 tokens in (about 280,000 cached) and 170,000 out, about 30 minutes. Compare with `compare_v3/`: does the one thing to remember appear only in its four places, does the worked example hold against every option (start near the optimum, not one token per parameter), is the analogy's break still there after the fact check, are S2/S3/S6 free of question runs (code check `question_run`), any new overclaims?
-3. **Then 1.11 and 1.12:** reading questions for the script in `review.md`; real runs on BatchNorm and the owner's paper (create with `.venv/bin/python -u -m andsoforth run <pdf>`; all steps 0 to 5 cost roughly 20 calls, about 850,000 tokens in, half of it cached, and 270,000 out, plus OCR).
+1. **Run Chinchilla through step 5** (approved by the owner on 2026-12-26, pending only a reboot for the new kernel):
+   `.venv/bin/python -u -m andsoforth run data/inbox/ml/chinchilla.pdf --channel ml --profile standard --to-step 5`
+   Redirect to a log. Expected: OCR 36 pages (about $0.14), about 19 calls, roughly 780,000 tokens in (about half cached) and 270,000 out, about 50 minutes. Prompts: brief 2.1, plan 2.1, dialogue 2, **editor 1.1 (first real run)**, factcheck 2. Report the actual tokens afterwards and write the findings into `docs/llm-notes.md`.
+2. **The owner reads and rates** `data/episodes/<id>/review.md`. His notes on tone, hosts and depth go into the editor prompt before any further tuning.
+3. **Then 1.11 and 1.12:** reading questions for the script in `review.md`; runs on BatchNorm and the owner's paper (both PDFs are in the inbox).
 
-**Open questions for the owner** (see also "Waiting for the owner" below): the config proposals in `config/README.md`, pinning a dated Mistral Large model ID.
+**What to watch in the editor v1.1 output** (the v1 problems it was written against): does "the one thing to remember" appear only in its four planned places, does the worked example hold against every option (start near the optimum, not one token per parameter), is the analogy's break still there after the fact check, are S2/S3/S6 free of question runs (code check `question_run`), and are there new overclaims such as "at every budget"?
 
-**Known weak spots to watch:** the plan still ignores "about three numbers per segment" (S5 has 20 in its key points); the dialogue step writes short (82 %), which the editor now makes up; humour is thin for banter `playful`; the fact check's corrections can damage a planned moment (they patch one turn), so moments must be right in the editor.
+**Known weak spots to watch:** the plan still ignores "about three numbers per segment" (S5 had 20 in its key points); the dialogue step writes short (82 %), which the editor now makes up; humour is thin for banter `playful`; the fact check's corrections can damage a planned moment (they patch one turn), so moments must be right in the editor.
 
 The owner judges content. Before each paid run: ask, state the expected cost, and report the actual tokens afterwards.
 
