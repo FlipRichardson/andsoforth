@@ -180,9 +180,15 @@ def test_a_mini_example_whose_numbers_are_unsayable_is_a_finding():
     p["segments"][2]["spoken_numbers"] = ["zero point three four"]
     found = unsayable_examples(_validate(p))
     assert found == [
-        "S3 works an example with hundred, ten, and its spoken_numbers name none of them: "
+        "S3 works an example with ten, hundred, and its spoken_numbers name none of them: "
         "can the writer say the arithmetic out loud?"]
     p["segments"][2]["spoken_numbers"] = ["a hundred", "ten", "twenty"]
+    assert unsayable_examples(_validate(p)) == []
+    # Attention's plan wrote the example in digits and spoke it in words.
+    for m in p["segments"][2]["moments"]:
+        if m["kind"] == "mini_example":
+            m["description"] = "Dot products 8 and 4, key dimension 16, softmax about 73%."
+    p["segments"][2]["spoken_numbers"] = ["eight and four", "sixteen", "about seventy-three percent"]
     assert unsayable_examples(_validate(p)) == []
 
 

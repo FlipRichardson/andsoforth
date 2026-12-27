@@ -71,6 +71,41 @@ def numbers_in(text: str) -> list[str]:
     return [n for n in found if n.lower() not in _NOT_A_NUMBER]
 
 
+_WORD_VALUE = {w: i for i, w in enumerate(_UNITS[:20])}
+_WORD_VALUE.update({w: v for w, v in zip(_UNITS[20:], range(20, 100, 10), strict=True)})
+_SCALE_VALUE = {"hundred": 100, "thousand": 10 ** 3, "million": 10 ** 6,
+                "billion": 10 ** 9, "trillion": 10 ** 12}
+
+
+def as_number(token: str) -> float | None:
+    """A spoken or written number as a value, so "twenty-eight point four" and "28.4"
+    compare equal. None where it cannot be read (a plan writes digits and a
+    spoken_numbers list writes words, and three checks compared the two as strings)."""
+    s = token.lower().strip().rstrip("%").replace(",", "")
+    try:
+        return float(s)
+    except ValueError:
+        pass
+    words = [w for w in re.split(r"[\s-]+", s) if w and w not in ("and", "a", "about", "percent")]
+    if not words or any(w not in _WORD_VALUE and w not in _SCALE_VALUE and w != "point" for w in words):
+        return None
+    if "point" in words:                      # "twenty-eight point four"
+        whole, _, frac = words[0:words.index("point")], None, words[words.index("point") + 1:]
+        if not frac or any(w not in _WORD_VALUE for w in frac):
+            return None
+        head = as_number(" ".join(whole)) if whole else 0.0
+        return None if head is None else head + float("0." + "".join(str(_WORD_VALUE[w]) for w in frac))
+    total, current = 0.0, 0.0
+    for w in words:
+        if w in _SCALE_VALUE:
+            current = (current or 1) * _SCALE_VALUE[w]
+            if _SCALE_VALUE[w] >= 1000:
+                total, current = total + current, 0.0
+        else:
+            current += _WORD_VALUE[w]
+    return total + current
+
+
 def quantities_in(text: str) -> list[str]:
     """numbers_in without the bare counts: what the listener hears as a figure."""
     out = []
@@ -315,4 +350,4 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
     return out
 
 
-__all__ = ["Finding", "check_script", "numbers_in", "quantities_in"]
+__all__ = ["Finding", "as_number", "check_script", "numbers_in", "quantities_in"]

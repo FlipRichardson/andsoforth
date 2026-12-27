@@ -18,7 +18,7 @@ import re
 
 from ..config import get_config
 from .brief import Brief, Fact, load_brief
-from .checks import check_script, numbers_in
+from .checks import as_number, check_script, numbers_in
 from .dialogue import Dialogue, load_dialogue
 from .editor import load_notes
 from .factcheck import load_factcheck
@@ -109,11 +109,12 @@ def unsayable_examples(plan: PlanFile) -> list[str]:
         example = next((m for m in seg.moments if m.kind == "mini_example"), None)
         if example is None:
             continue
-        spoken = {n.lower() for e in seg.spoken_numbers for n in numbers_in(e)}
-        in_example = {n.lower() for n in numbers_in(example.description)}
-        if in_example and not (spoken & in_example):
-            found.append(f"{seg.id} works an example with {', '.join(sorted(in_example))}, and its "
-                         f"spoken_numbers name none of them: can the writer say the arithmetic out loud?")
+        spoken = _values(seg.spoken_numbers)
+        in_example = _values([example.description])
+        if in_example and not (set(spoken) & set(in_example)):
+            said = [in_example[v] for v in sorted(in_example)]
+            found.append(f"{seg.id} works an example with {', '.join(said)}, and its spoken_numbers "
+                         f"name none of them: can the writer say the arithmetic out loud?")
     return found
 
 
@@ -137,22 +138,37 @@ def spent_prediction(plan: PlanFile) -> list[str]:
     return found
 
 
-def _is_year(n: str) -> bool:
-    return n.isdigit() and len(n) == 4 and n.startswith(("19", "20"))
+def _values(texts: list[str]) -> dict[float, str]:
+    """Every number in these texts, by value, each keeping the wording it was written
+    in. The plan writes digits and a spoken_numbers list writes words, so comparing
+    them as strings never matched; the message still has to be readable."""
+    out: dict[float, str] = {}
+    for text in texts:
+        for n in numbers_in(text):
+            for part in n.split(" and "):
+                v = as_number(part)
+                if v is not None:
+                    out.setdefault(v, part.strip())
+    return out
+
+
+def _is_year(v: float) -> bool:
+    return v == int(v) and 1900 <= v <= 2099
 
 
 def unspoken_baseline(plan: PlanFile) -> list[str]:
     """Round 4: the episode turned on being "smaller than Gopher" and never said how
     big Gopher is, so its payoff compared to a number the listener was never given.
     A figure a planned moment argues against has to be spoken somewhere."""
-    spoken = {n.lower() for s in plan.segments for e in s.spoken_numbers for n in numbers_in(e)}
+    spoken = _values([e for s in plan.segments for e in s.spoken_numbers])
     found = []
     for seg in plan.segments:
         for m in seg.moments:
             if m.kind != "prediction":    # a hook's numbers are atmosphere, not a baseline
                 continue
-            missing = sorted(n.lower() for n in numbers_in(m.description)
-                             if n.lower() not in spoken and not _is_year(n))
+            against = _values([m.description])
+            missing = [against[v] for v in sorted(against)
+                       if v not in spoken and not _is_year(v)]
             if missing:
                 found.append(f"{seg.id}'s {m.kind} compares against {', '.join(missing)}, which no "
                              f"segment speaks: the listener never hears the number it is measured against")
