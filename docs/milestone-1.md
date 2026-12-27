@@ -6,29 +6,67 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 ## Next session: start here
 
-State at the end of the night of 2026-12-26/27 (all committed, in sync with `origin/main` plus tonight's commits; 146 tests pass; nothing pushed).
+State after the owner's segment-by-segment review of 2026-12-27 and four rounds
+of the cheap iteration loop. 161 tests pass. Nothing has been pushed; about 25
+commits sit on `main` waiting for the owner's go-ahead.
 
-**The machine changed.** The owner now works on his Linux Mint laptop, set up and verified this session: `.venv/bin/python` (3.12.3), Docker Engine and compose from apt, `andsoforth-db-1` at migration `0002`, `MISTRAL_API_KEY` in `.env`, all three PDFs in `data/inbox/ml/`. The Windows machine kept the first Chinchilla episode and its database rows; `data/` is not in Git, so it is gone from here by the owner's decision to rebuild rather than copy.
+**What changed since the review.** The owner read the first complete script
+segment by segment and the findings became binding decisions, written up in
+`docs/owner-review-20261227.md` and folded into `SPEC.md` section 4. The short
+version: the core explanation outranks coverage, depth means resolving a
+tension rather than adding facts, the key idea runs in three layers (build,
+stress, land), and two of the rules that had made explanation impossible were
+our own -- a 35-word turn cap with no listening-test evidence and a check that
+forbade any two consecutive turns by one host.
 
-**Waiting for the owner, and nothing else is blocked on anything else:**
+**The loop he asked for is running.** `resume <id> --from-step 2 --to-step 3
+--max-segments 5` rewrites the plan and the first five segments only -- the
+cold open, the problem and all three key-idea layers -- for about one fifth of
+a full run. Steps 0 and 1 are never repeated. Each round is kept in
+`data/baselines/r<n>-chinchilla/` so two drafts can be read side by side. The
+round-by-round account is `docs/iteration-log.md`; the summary is that round 1
+got the derivation into the script for the first time, round 2 fixed the form
+and lost the substance, and round 3 produced the best draft so far.
 
-**Read and rate `data/episodes/20261227-chinchilla-12ce/review.md`.** A complete script through step 5, 2,224 words, about 14.8 minutes. The "Questions on the script" section (new, 1.11) quotes the exact places to look at. The owner's notes on tone, hosts and depth go into the editor prompt before any further tuning.
+**Read `data/baselines/r3-chinchilla/review.md`, the key-idea segments.** The
+worked example now runs five turns with the hosts alternating: the premise is
+spoken out loud, three splits of the same budget are compared, and the balanced
+one wins by about five times. The arithmetic is correct and a listener can
+follow it by ear. This is the thing that was broken in the first script and in
+round 2, and it is the single most useful thing to judge.
 
-**Read the mini example first (S4.9 to S4.16).** The fact check rewrote three of its turns and the moment is now broken: the plan's toy arithmetic lost its premise in the editor, so the fact check read the bare numbers as claims about the paper and replaced "a loss near seven" with "near one hundred", which is arithmetically right and useless by ear. Full account in `docs/llm-notes.md`. The fix needs the owner's view on how much invention a toy example may contain.
+**One change needs the owner's eye, because it reshapes every episode.** The
+standard profile's arc share for the key idea went from 35 % to 45 %, taken
+from `problem`, `does_it_work` and `so_what`. At 35 % split over three layers
+the build layer came out at 18 % of the episode, which is less than the single
+key-idea segment got in the first script he already judged too fast. His review
+licenses the trade ("if one result is missing or too fast we would rather
+accept this"), but it is his call: the note and the revert instruction are in
+`config/profiles.yaml`.
 
-**Sequence the prompt work after the rating, not before it.** The owner's notes on tone, hosts and depth go into `editor.md`, and two of the three fixes below touch the same file. Rewriting it first and then again after his notes wastes the work and makes it impossible to tell which change did what. The three fixes themselves are free (schema, checks, prompts; no API calls); only the test run afterwards costs anything.
+**Still open, in this order:**
+1. **Phase 4, the editor and the fact check.** Untouched by the loop so far,
+   because the loop stops at step 3. The editor invents causes (two runs in a
+   row), compressed the worked example's premise away, and cut the mechanism to
+   feed the recap. The fact check then read the bare numbers as claims about
+   the paper and substituted the paper's fitted loss, which is arithmetically
+   right and useless by ear. It needs a verdict for "toy example, premise
+   missing" that asks for the premise instead of replacing it, and corrections
+   landing inside a planned moment should be reported rather than applied
+   silently.
+2. **One full run through step 5** for the owner to rate, once the loop stops
+   finding things in step 3.
+3. **1.12: the other two papers.** `batchnorm.pdf` and `attention.pdf` are in
+   `data/inbox/ml/`, and the owner has said he knows the Attention paper and
+   remembers it explaining poorly, which makes it the interesting test. Three
+   rounds deep on Chinchilla is already close to tuning *to* one paper rather
+   than testing *with* it.
+4. **Decide which Solar RRL PDF to use.** The two files in `data/inbox/ml/`
+   differ by checksum despite both being 3.2 MB. Unless the owner says
+   otherwise, the `-1` will be used.
 
-**Keep Chinchilla as the regression case, not the target.** Three runs deep on one paper is enough to start tuning *to* it rather than testing *with* it. BatchNorm and the solar-cell paper (a CNN, no appendix, two columns, a different field) are the real test and will probably fail in ways Chinchilla cannot show. Perfecting one episode is the wrong goal.
-
-**Then, in this order:**
-1. **The editor invents causes.** Second run in a row (`to be conservative` in S5.5; `because each one matches the learning-rate cycle` on 2026-12-14). A rule in `editor.md` aimed at causes and motives, not just claims.
-2. **The worked example must keep its premise in the script** (editor rule), and the fact check needs a verdict for "toy example, premise missing" that asks for the premise instead of substituting the paper's numbers.
-3. **Numbers by ear: build the plan field.** The open design point's condition is now answered: the editor **cannot** thin the numbers out (S4 has 16 in 272 words after the editor). Give the plan a separate field for the numbers the listener hears and check it in code; the prose rule has failed four runs running.
-4. **1.12: the other two papers.** `batchnorm.pdf` (11 pages) and the owner's solar-cell paper are in `data/inbox/ml/`. About 22 calls and 880,000 input tokens each, plus OCR.
-
-**Already fixed tonight, no action needed:** plan 2.2 caps the one thing to remember at 25 words with no dashes (2.1 produced 38 words in three clauses, which also made the "said in its four planned places" question unmeasurable); `status <id>` now reports OCR pages and tokens per step, so the session report no longer has to be assembled by hand.
-
-The owner judges content. Before each paid run: ask, state the expected cost, and report the actual tokens afterwards.
+The owner judges content and sound. Before each paid run: ask, state the
+expected cost, and report the actual tokens afterwards.
 
 ## Steps
 
