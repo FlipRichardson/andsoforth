@@ -66,3 +66,109 @@ is a good narrative, that is fine.
   (margin 50 to 70). That encodes the wrong definition. Loosen it a long way or
   drop the per-segment part, keeping only the episode-level balance between the
   two hosts. SPEC section 4.2 ("leading host") should say what lead means.
+
+## S3 to S5, the key idea: the central problem of this episode
+
+**Three segments, one depth.** S3 states the mechanism, S4 states it again, S5
+applies it to numbers. The idea is restated five times (S3.1, S3.7, S4.7 to S4.8,
+S4.17 to S4.18, S5.7) and never once deepened. 788 words of key-idea budget went
+on saying it once, cross-checking it, and listing consequences.
+
+**The owner's priority, binding from now on:** the core explanation outranks
+coverage. A missing or rushed *result* is acceptable; a core idea that is not
+explained well is not. The whole point is that he understands the paper.
+
+### What is wrong in detail
+
+- **S3 is conclusion-first exposition.** Nine turns, strictly alternating, every
+  turn an assertion, nobody confused, nobody asking "why does that follow?". The
+  real argument (if either error dominates, moving budget to the starved knob
+  lowers the total, so the optimum is the balance point) is **eleven words** in
+  S3.7, arriving seventh of nine.
+- **The analogy arrives last and is not load-bearing.** Baking is in S3.8 to S3.9,
+  after seven turns of abstraction. Baking gives *starvation* (undercooked cake)
+  but nothing about *margins*, which is the actual idea.
+- **S4 is thirteen words per turn** (21 turns, 272 words): bullet points volleyed
+  back and forth. S4.2 to S4.4 list three method results that S4.5 then summarises;
+  by ear "zero point four nine and zero point five one" is noise. The prediction
+  payoff ("So my gut from earlier was wrong", S4.6) gets one line and no reaction.
+  The broken mini example takes eight of twenty-one turns.
+- **S5 denies the biggest surprise its beat.** "Four times smaller than Gopher
+  with four times the data" (S5.7) is the most compelling fact in the paper and
+  neither host reacts. Side projections (S5.8 to S5.11) eat a third of the segment.
+- **The plan allocated by topic, not by depth.** "Three terms in the loss", "Three
+  methods, one answer", "Predictions for real budgets" are subject headings. None
+  is "here is the part you did not believe the first time".
+
+### Decided: how an explanation is built
+
+**Depth means resolving a tension, not adding facts.** A second pass earns its
+place only if it answers an objection the first pass provoked, makes an asserted
+step feel necessary, or shows the idea under stress. S4 was "deeper" by the
+topic reading (more methods, more precision) and taught nothing.
+
+The key idea runs in three layers:
+
+1. **Build** - the mechanism as a derivation, concrete before abstract, with an
+   analogy that carries the argument rather than illustrating it, and its break
+   placed on something that teaches (for Chinchilla: the budget is multiplicative,
+   not additive, which is where the square-root scaling comes from). Numbers last,
+   as confirmation, not as premises. The largest budget in the episode.
+2. **Stress** - the objection. For Chinchilla: *"if it is that simple, how was the
+   whole field wrong for two years?"* The answer (Kaplan's single fixed
+   learning-rate schedule marked short runs down unfairly) is in the brief and was
+   thrown away as half a sentence in S2.11. It explains the error, justifies the
+   400 training runs, and makes the result feel earned.
+   **Perturbing an equation belongs here:** what if the size exponent were much
+   larger than the data exponent? Then bigger-is-better would have been right. It
+   is wrong *only* because the measured exponents are close - which makes 0.34 and
+   0.28 the most interesting numbers in the episode instead of trivia.
+3. **Land** - the concrete payoff, with a beat on the surprise.
+
+**Re-saying one idea in another register is explanation, not repetition.** The
+`repeated_fact` check and "each thing said once" must not suppress it.
+
+### Correction: the 35-word turn cap has no evidence behind it
+
+`docs/tuning-log.md:466` lists it among the performance rules, and it is the only
+rule there **without an R-number**: one-word sentences cite R04, numbers R05,
+ellipses R01 to R03, spoken language R08 to R16. The 35-word line length cites
+nothing. It was an assumption written next to findings, and it inherited their
+authority.
+
+It is also a rule about **spoken lines at step 6**, and its own wording says
+"spread longer explanations over several lines **or** build in a reaction". It
+became a cap on script *turns*, which is mechanically why S4 reads at thirteen
+words a turn.
+
+**Decision:** raise the script turn cap to about 70 words (`show.yaml`
+`max_turn_words`) and let step 6 split a long turn into roughly 35-word spoken
+lines by the same speaker. A host may hold the floor for two or three consecutive
+turns during an explanation; nothing ever forbade it, and this script never does
+it once. To be confirmed in milestone 2's listening test.
+
+## Agreed procedure for improving the writing (2026-12-27)
+
+Claude iterates on generated scripts and brings the owner a small number of
+genuinely different approaches, rather than the owner reading every variant.
+
+- **Scope: whole episodes, every part**, not only the key idea; driven by the
+  findings in this file.
+- **Cheap loop:** reuse the paid brief and plan, regenerate segments with step 3
+  and 4 variants. About 40k in / 10k out per segment, so roughly ten variants per
+  episode's worth of cost. Report the spend.
+- **The comprehension test is a naive reader, not Claude.** Claude already knows
+  these papers and cannot un-know them, so his satisfaction is not evidence. A
+  fresh agent gets **only the script**, never the paper, prompted as a
+  technically literate person who has not read it (the `curious` to
+  `practitioner` listener), and answers the 1.11 comprehension questions.
+- **Claude scores structure**, but not as box-ticking: coherence of the story
+  across segments and whether the deepening deepens count alongside the
+  checkable properties (analogy placement, numbers as confirmation, the surprise
+  getting a reaction, the mechanism holding the largest budget).
+- **Three papers from the start**, including the owner's solar-cell paper, where
+  Claude's own knowledge is weakest and the prompts therefore have to do the work.
+- **Out of the loop: tone, humour and the hosts' voices.** Iterating those against
+  Claude's judgement converges on Claude's taste. They stay with the owner.
+- **The real acceptance test** is the owner reading an episode and being able to
+  explain the mechanism afterwards. Until then this optimises a proxy.
