@@ -88,10 +88,18 @@ class SegmentText(BaseModel):
 
 class Dialogue(BaseModel):
     segments: list[SegmentText]
+    # True when --max-segments stopped the step early: the segments written are
+    # real and are reused, but the script is not the whole episode.
+    partial: bool = False
 
     @property
     def words(self) -> int:
         return sum(s.words for s in self.segments)
+
+
+def is_partial(path) -> bool:
+    """Whether a written 03_dialogue.json holds only the first few segments."""
+    return bool(path.exists() and read_json(path).get("partial"))
 
 
 def _plain(text: str) -> str:
@@ -238,8 +246,11 @@ def run(ctx: RunContext) -> None:
     )
 
     ctx.ws.segments_dir.mkdir(parents=True, exist_ok=True)
+    wanted = plan.segments[:ctx.max_segments] if ctx.max_segments else plan.segments
+    if len(wanted) < len(plan.segments):
+        ctx.say(f"  only the first {len(wanted)} of {len(plan.segments)} segments")
     done: list[SegmentText] = []
-    for i, seg in enumerate(plan.segments):
+    for i, seg in enumerate(wanted):
         path = ctx.ws.segments_dir / f"{seg.id}.json"
         if path.exists():
             done.append(SegmentText.model_validate(read_json(path)))
@@ -267,11 +278,13 @@ def run(ctx: RunContext) -> None:
         for w in warnings:
             ctx.say(f"  warning: {seg.id}: {w}")
 
-    dialogue = Dialogue(segments=done)
-    ctx.say(f"  {dialogue.words} words in total (plan {sum(x.word_budget for x in plan.segments)})")
+    dialogue = Dialogue(segments=done, partial=len(done) < len(plan.segments))
+    budget = sum(x.word_budget for x in wanted)
+    ctx.say(f"  {dialogue.words} words in total (plan {budget})")
     write_json(ctx.ws.dialogue, dialogue)
 
 
 __all__ = ["Dialogue", "SegmentDialogue", "SegmentText", "Turn", "chat_segment", "count_words",
-           "ends_with_catchphrase", "host_names", "load_dialogue", "numbered_script", "paper_context", "run",
+           "ends_with_catchphrase", "host_names", "is_partial", "load_dialogue", "numbered_script",
+           "paper_context", "run",
            "script_text", "segment_context", "segment_prompt_args", "show_context"]

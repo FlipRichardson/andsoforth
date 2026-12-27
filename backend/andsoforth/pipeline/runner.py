@@ -32,6 +32,8 @@ class RunContext:
     engine: Engine
     log: LlmLog
     say: Callable[[str], None] = print
+    # Only the first N segments of step 3, for cheap prompt iteration (None: all).
+    max_segments: int | None = None
 
 
 @dataclass(frozen=True)
@@ -44,9 +46,15 @@ class Step:
     scratch: Callable[[Workspace, EpisodeSettings], list[Path]] = field(
         default=lambda ws, s: []
     )
+    # Beyond "the outputs exist": a step that can write a partial output says
+    # here whether what is on disk is the whole thing (see --max-segments).
+    complete: Callable[[Workspace, EpisodeSettings], bool] = field(
+        default=lambda ws, s: True
+    )
 
     def is_done(self, ws: Workspace, settings: EpisodeSettings) -> bool:
-        return all(p.exists() for p in self.outputs(ws, settings))
+        return (all(p.exists() for p in self.outputs(ws, settings))
+                and self.complete(ws, settings))
 
 
 class RunError(RuntimeError):
@@ -100,12 +108,15 @@ def run_episode(
     engine: Engine,
     from_step: int | None = None,
     to_step: int = FINAL_STEP,
+    max_segments: int | None = None,
     say: Callable[[str], None] = print,
 ) -> None:
     ws = Workspace(data_dir, episode_id)
     if not ws.settings_file.exists():
         raise RunError(f"no episode folder for {episode_id!r} in {data_dir}")
     settings = load_settings(ws)
+    if max_segments is not None and to_step > 3:
+        raise RunError("--max-segments writes a partial script, so the run must stop at step 3")
     selected = [s for s in steps if s.number <= to_step]
     if [s.number for s in selected] != list(range(to_step + 1)):
         raise RunError(f"steps 0 to {to_step} must all be registered")
@@ -117,20 +128,22 @@ def run_episode(
         if not got:
             raise EpisodeBusyError(f"episode {episode_id!r} is already running")
         try:
-            _run_locked(ws, settings, selected, config, client, engine, from_step, to_step, say)
+            _run_locked(ws, settings, selected, config, client, engine, from_step, to_step,
+                        max_segments, say)
         finally:
             lock_conn.execute(text("SELECT pg_advisory_unlock(hashtext(:id))"), {"id": episode_id})
             lock_conn.commit()
 
 
-def _run_locked(ws, settings, steps, config, client, engine, from_step, to_step, say) -> None:
+def _run_locked(ws, settings, steps, config, client, engine, from_step, to_step,
+                max_segments, say) -> None:
     if from_step is not None:
         for path in reset_from(steps, ws, settings, from_step):
             say(f"removed {path.relative_to(ws.root)}")
 
     _update(engine, ws.id, status=EpisodeStatus.RUNNING, error=None, finished_at=None)
     ctx = RunContext(ws=ws, settings=settings, config=config, client=client, engine=engine,
-                     log=LlmLog(ws.llm_log_dir), say=say)
+                     log=LlmLog(ws.llm_log_dir), say=say, max_segments=max_segments)
     current = None
     try:
         for step in steps:
@@ -156,7 +169,7 @@ def _run_locked(ws, settings, steps, config, client, engine, from_step, to_step,
         _update(engine, ws.id, status=EpisodeStatus.FAILED, error=message[:4000])
         raise
 
-    if to_step == FINAL_STEP:
+    if to_step == FINAL_STEP and max_segments is None:
         _update(engine, ws.id, status=EpisodeStatus.FINISHED, current_step=to_step,
                 finished_at=datetime.now(UTC))
     else:

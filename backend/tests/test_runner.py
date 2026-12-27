@@ -125,3 +125,34 @@ def test_second_run_of_same_episode_is_refused(episode, committed_db, tmp_path):
             other.execute(text("SELECT pg_advisory_unlock(hashtext(:id))"), {"id": episode})
             other.commit()
     _run(episode, Dummy(), tmp_path, committed_db)  # free again
+
+
+def test_a_partial_step_is_rerun_and_may_not_go_on(episode, committed_db, tmp_path):
+    """--max-segments: the step stays open until the whole output is written."""
+    whole = {"value": False}
+    steps = Dummy().steps()
+    calls: list[int] = []
+
+    def run(ctx):
+        calls.append(3)
+        write_text(ctx.ws.root / "3.out", "partial" if ctx.max_segments else "whole")
+        whole["value"] = ctx.max_segments is None
+
+    steps[3] = Step(3, "s3", lambda ws, s: [ws.root / "3.out"], run,
+                    complete=lambda ws, s: whole["value"])
+
+    def go(**kw):
+        run_episode(episode, steps=steps, data_dir=tmp_path, config=CONFIG,
+                    client=FakeMistralClient(), engine=committed_db, say=lambda m: None, **kw)
+
+    with pytest.raises(RunError, match="stop at step 3"):
+        go(max_segments=2)                      # refused before anything runs
+    assert calls == []
+
+    go(to_step=3, max_segments=2)
+    assert calls == [3] and (tmp_path / "episodes" / episode / "3.out").read_text() == "partial"
+    assert _episode(committed_db, episode).status == "stopped"
+
+    go()                                        # the partial step is not "done"
+    assert calls == [3, 3] and (tmp_path / "episodes" / episode / "3.out").read_text() == "whole"
+    assert _episode(committed_db, episode).status == "finished"

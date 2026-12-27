@@ -151,3 +151,31 @@ def test_step_3(committed_db, episode, tmp_path):  # noqa: F811
                 engine=committed_db, to_step=3, say=lambda m: None)
     assert len(client.requests_for("dialogue")) == 10
     assert load_dialogue(ws.dialogue).segments[4].warnings == s5.warnings
+
+
+def test_max_segments_writes_a_partial_script_and_keeps_it(committed_db, episode, tmp_path):  # noqa: F811
+    """Two segments now, the rest later: the paid two are reused, not rewritten."""
+    good = _good_replies()
+    client = FakeMistralClient(
+        {"metadata": [META], "brief": [brief_dict()], "plan": [plan_dict()],
+         "dialogue": [good[f"S{n}"] for n in range(1, 7)]},
+        ocr_response=OCR,
+    )
+    data = tmp_path / "data"
+    kw = dict(steps=default_steps(), data_dir=data, config=CONFIG, client=client,
+              engine=committed_db, say=lambda m: None)
+    run_episode(episode, to_step=3, max_segments=2, **kw)
+
+    ws = Workspace(data, episode)
+    d = load_dialogue(ws.dialogue)
+    assert [s.id for s in d.segments] == ["S1", "S2"] and d.partial
+    assert d.words > 100  # real segments, not stubs
+    assert len(client.requests_for("dialogue")) == 2
+    # S2 is not told it ends the episode, so no sign-off is written into the middle.
+    assert "last turn" not in client.requests_for("dialogue")[-1].messages[1]["content"]
+
+    run_episode(episode, to_step=3, **kw)  # the same episode, now every segment
+    d = load_dialogue(ws.dialogue)
+    assert [s.id for s in d.segments] == ["S1", "S2", "S3", "S4", "S5", "S6"]
+    assert not d.partial
+    assert len(client.requests_for("dialogue")) == 6  # S1 and S2 were not paid for twice

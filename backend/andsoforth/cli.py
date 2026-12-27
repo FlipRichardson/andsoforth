@@ -88,7 +88,8 @@ def make_steps():
     return default_steps()
 
 
-def _run(episode_id: str, from_step: int | None, to_step: int) -> int:
+def _run(episode_id: str, from_step: int | None, to_step: int,
+         max_segments: int | None = None) -> int:
     from .config import get_config
     from .db import get_engine
     from .llm import MistralError
@@ -103,7 +104,7 @@ def _run(episode_id: str, from_step: int | None, to_step: int) -> int:
         run_episode(
             episode_id, steps=make_steps(), data_dir=get_settings().resolved_data_dir(),
             config=get_config(), client=client, engine=get_engine(),
-            from_step=from_step, to_step=to_step,
+            from_step=from_step, to_step=to_step, max_segments=max_segments,
         )
     except EpisodeBusyError as exc:
         print(f"error: {exc}")
@@ -162,11 +163,13 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"error: {exc}")
         return 2
     print(f"episode {episode_id}")
-    return _run(episode_id, from_step=None, to_step=args.to_step)
+    return _run(episode_id, from_step=None, to_step=args.to_step,
+                max_segments=args.max_segments)
 
 
 def cmd_resume(args: argparse.Namespace) -> int:
-    return _run(args.episode_id, from_step=args.from_step, to_step=args.to_step)
+    return _run(args.episode_id, from_step=args.from_step, to_step=args.to_step,
+                max_segments=args.max_segments)
 
 
 def cmd_status(args: argparse.Namespace) -> int:
@@ -268,12 +271,16 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--no-cold-open", action="store_true")
     run.add_argument("--minutes", type=int, help="target length instead of the profile's")
     run.add_argument("--to-step", type=_step, default=5, help="stop after this step (default 5)")
+    run.add_argument("--max-segments", type=int, metavar="N",
+        help="write only the first N segments of step 3 (stops at step 3; for prompt iteration)")
     run.set_defaults(func=cmd_run)
 
     resume = sub.add_parser("resume", help="continue an episode; done steps are skipped")
     resume.add_argument("episode_id")
     resume.add_argument("--from-step", type=_step, help="delete this step's outputs and later ones, then rerun")
     resume.add_argument("--to-step", type=_step, default=5)
+    resume.add_argument("--max-segments", type=int, metavar="N",
+        help="write only the first N segments of step 3 (stops at step 3; for prompt iteration)")
     resume.set_defaults(func=cmd_resume)
 
     review = sub.add_parser("review", help="write review.md for an episode from its current outputs")
