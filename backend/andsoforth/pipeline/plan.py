@@ -56,6 +56,9 @@ ONE_THING_WORDS = 25   # the key message has to be repeatable by ear after heari
 DASH = re.compile(r"[\u2014\u2013]")  # em and en dash: spoken text never has them (SPEC 5)
 EXTRA_SEGMENTS = 3           # at most len(arc) + 3 segments: room to split the key idea, not to slice everything
 MAX_SPOKEN_NUMBERS = 3       # numbers the listener actually hears in one segment (owner's review 2026-12-27)
+# A worked example is arithmetic the listener follows by ear, so its own numbers
+# have to be said. They are listed too and count towards this larger cap.
+MAX_SPOKEN_WITH_EXAMPLE = 7
 LAYERS = ("build", "stress", "land")  # the key idea in three layers (SPEC 4, owner's review 2026-12-27)
 NO_MEMORY_YET = "callback to an earlier episode"  # needs the show memory (milestone 5)
 
@@ -149,10 +152,16 @@ class Plan(BaseModel):
             if (seg.part == "key_idea") != (seg.layer is not None):
                 errors.append(f"{seg.id}: layer is for key_idea segments and required there"
                               f" (this one is {seg.part!r} with layer {seg.layer!r})")
-            if len(seg.spoken_numbers) > MAX_SPOKEN_NUMBERS:
-                errors.append(f"{seg.id}: {len(seg.spoken_numbers)} spoken_numbers, at most "
-                              f"{MAX_SPOKEN_NUMBERS}. Keep the ones that license a conclusion on their own; "
+            has_example = any(m.kind == "mini_example" for m in seg.moments)
+            cap = MAX_SPOKEN_WITH_EXAMPLE if has_example else MAX_SPOKEN_NUMBERS
+            if len(seg.spoken_numbers) > cap:
+                errors.append(f"{seg.id}: {len(seg.spoken_numbers)} spoken_numbers, at most {cap}. "
+                              f"Keep the ones that license a conclusion on their own; "
                               f"the rest go in the show notes")
+            if has_example and len(seg.spoken_numbers) <= MAX_SPOKEN_NUMBERS:
+                errors.append(f"{seg.id} carries a mini_example, so the numbers that example works "
+                              f"with belong in spoken_numbers as well: a worked example whose own "
+                              f"arithmetic may not be said out loud cannot be worked")
         layers = [seg.layer for seg in key_idea]
         if key_idea and all(layers):   # with a missing layer the error above already says so
             if layers[0] != "build":

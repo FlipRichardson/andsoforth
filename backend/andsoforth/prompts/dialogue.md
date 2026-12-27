@@ -1,6 +1,19 @@
 # dialogue: one segment of the episode (step 3)
 
-Version 3.1 (2026-12-27).
+Version 3.2 (2026-12-27).
+
+Changes in version 3.2, after round 2 (the same five segments):
+
+- **A worked example's own arithmetic is not governed by `spoken_numbers`.**
+  v3.1 read "these numbers and no others" as a ban, and dropped the plan's
+  toy calculation entirely: the script kept only its conclusion. The numbers
+  `spoken_numbers` governs are the paper's.
+- **A key-idea turn that carries a step of the argument needs room.** v3.1
+  reached its word budget by adding turns, not substance: 24 turns of 19
+  words in the build layer, 16 of them one host's, and the derivation came
+  out thinner than v3's.
+- **The build layer derives; it does not enumerate.** v3.1 spent four turns
+  naming the three estimation methods.
 
 Changes in version 3.1, after round 1 of the iteration loop (step 3 only,
 the first five segments of Chinchilla):
@@ -76,6 +89,7 @@ What the segment must do:
 - Never say the plan's working words aloud: no "mini example", "interim summary", "the one thing to remember", "prediction moment", "worked out", "segment" or "key point". The listener only hears a conversation.
 - **Leading means guiding the conversation towards the segment's aim, not speaking the most words.** The lead may steer at a few points only, if the narrative is better for it. The other host is a second expert, not a prompter: reacts to what was just said, guesses before a reveal, objects with a concrete reason, adds what they know, explains pieces themselves. At most about half of their turns are questions.
 - **A host may hold the floor for two or three turns while explaining something**, and should, where an argument needs room: a derivation broken into one-line exchanges stops being an argument. Four turns in a row is a monologue. Where the other host comes in, they add something - a guess, an objection, an example, a summary in their own words - and never merely prompt.
+- **A turn that carries a step of an argument needs room**: forty words or more, where the step is a step. Short turns are right for a guess, an objection or a reaction, and wrong for a derivation; reaching the word budget by adding turns instead of substance rebuilds the volley the budget was meant to prevent.
 - **The floor is for explaining, and a question ends it.** Never ask about something you have just explained yourself: that question is the other host's, and taking it makes the explanation sound like a lecture with a fake audience. The one place your own question may follow your own explanation is the last turn of a segment, where it hands over.
 - Continue the conversation naturally from the dialogue so far. Say each **claim** once: do not restate what the dialogue so far already said, and do not set up a reveal by announcing it three times.
 - **Teaching one idea in several registers is not repetition.** The same mechanism as an image, then as arithmetic, then as a rule is how an explanation works; what must not repeat is the bare claim.
@@ -85,7 +99,7 @@ Facts:
 - The hosts talk about the authors' work: "they found", "the authors predict". Never "we" or "our" for the paper's work.
 - Causes and reasons only as the paper gives them. Where the paper names several reasons, do not present one as the only one.
 - Keep the paper's precision. Where the paper reports exceptions ("better on fifty-one of fifty-seven tasks"), do not round them away into "on everything" or "always". Explain terms as the paper defines them.
-- A listener cannot scroll back. **Say the numbers in the segment's `spoken_numbers` and no others**, at most two in a turn. Summarise the rest ("all three methods land at about one half") even where the key points list every value; a scoreboard of results belongs in the show notes.
+- A listener cannot scroll back. **Say the paper's numbers that are in the segment's `spoken_numbers`, and no other number of the paper's**, at most two in a turn. Summarise the rest ("all three methods land at about one half") even where the key points list every value; a scoreboard of results belongs in the show notes. This governs the paper's figures only: the numbers a worked example invents are said in full, because arithmetic nobody may say cannot be followed.
 - Never read a formula aloud. Say what it means in words ("the error from a small model shrinks as the model grows, but more and more slowly"). **Perturbing it in words is one of the best moves available**: what would change if this quantity were twice as large? That teaches what a number means instead of what it is.
 - Arithmetic you make up for an example must be correct, compare like with like, and be simple enough to follow in the head. **Say its premise out loud in the script** ("say the loss were one, plus a hundred over the square root of each"). An invented number with no premise spoken reads as a claim about the paper, and the fact check will replace it with the paper's own figures, which destroys the example. **Advance one step per turn**: premise, then the first case, then the second, then what the comparison shows. Five numbers in one turn is a calculation the listener cannot follow, however correct it is.
 
@@ -143,7 +157,7 @@ Write segment {{ segment_id }} ({{ part }}{% if layer %}, the {{ layer }} layer{
 - End this segment on the line that earns the next one: not on the question it opened with, not on a footnote after the real ending.
 {% if spoken_numbers %}- The only numbers spoken in this segment: {{ spoken_numbers | join("; ") }}. Summarise everything else in words.
 {% else %}- No numbers are spoken in this segment. Say the results in words.
-{% endif %}{% if layer == "build" %}- This is where the listener either understands the mechanism or does not, and it is the largest segment in the episode. Derive it, do not announce it: start from something concrete they can hold (a picture, a budget, a small case), let the abstraction arrive once it is needed, and put the measured numbers last, as confirmation of a structure they already have. The analogy carries the argument rather than decorating it, and the point where it breaks is chosen so that the break teaches something about the method. Let one host carry a step over two or three turns, and let the other voice the listener's own objection: "wait, why does that follow?"
+{% endif %}{% if layer == "build" %}- Derive, do not enumerate: how many methods confirmed the result, and which they were, is for the segment that reports. Spend these words on why the mechanism must be what it is. This is where the listener either understands the mechanism or does not, and it is the largest segment in the episode. Derive it, do not announce it: start from something concrete they can hold (a picture, a budget, a small case), let the abstraction arrive once it is needed, and put the measured numbers last, as confirmation of a structure they already have. The analogy carries the argument rather than decorating it, and the point where it breaks is chosen so that the break teaches something about the method. Let one host carry a step over two or three turns, and let the other voice the listener's own objection: "wait, why does that follow?"
 {% elif layer == "stress" %}- This is the second pass. Go straight at the weak point: the listener heard the build layer a minute ago and does not need it summarised again. It must resolve a tension rather than add facts. Take the objection a sharp listener now has, or the wrong answer the field believed and why it was wrong, or perturb the quantity: what would change if it were twice as large? More methods, more precision and more corroboration are detail, not depth. If the old belief failed only because two measured numbers happen to be close, say exactly that.
 {% elif layer == "land" %}- Apply the mechanism to one concrete case and end on the prediction it makes. Do not say whether the prediction held: a later segment answers that, and spending the outcome here leaves it with nothing to report.
 {% elif is_reporting %}- This segment reports, so open with the verdict and then work out the nuances, the exceptions and what is still unclear. The listener cannot scroll back to find out where the evidence is heading.

@@ -92,9 +92,11 @@ def _split_key_idea(n, layers=("build", "stress", "land")):
     pieces = []
     for i in range(n):
         piece = {**deep(key), "word_budget": build if i == 0 else rest, "moments": [],
-                 "layer": layers[i] if i < len(layers) else layers[-1]}
+                 "layer": layers[i] if i < len(layers) else layers[-1],
+                 "spoken_numbers": ["about one half"]}   # the example stays with piece 0
         pieces.append(piece)
     pieces[0]["moments"] = key["moments"]
+    pieces[0]["spoken_numbers"] = key["spoken_numbers"]
     p["segments"][2:3] = pieces
     for i, s in enumerate(p["segments"], 1):
         s["id"] = f"S{i}"
@@ -153,8 +155,24 @@ def test_build_carries_the_largest_budget():
 
 def test_spoken_numbers_are_capped():
     p = deep(plan_dict())
-    p["segments"][2]["spoken_numbers"] = ["one", "two", "three", "four"]
+    p["segments"][3]["spoken_numbers"] = ["one", "two", "three", "four"]   # no mini_example
     with pytest.raises(ValidationError, match="4 spoken_numbers, at most 3"):
+        _validate(p)
+
+
+def test_a_worked_example_may_say_its_own_numbers():
+    """The cap killed the mini example in round 2: its arithmetic was unspeakable."""
+    p = deep(plan_dict())
+    assert len(p["segments"][2]["spoken_numbers"]) == 5      # the example segment, allowed
+    p["segments"][2]["spoken_numbers"] += ["seven", "eight", "nine"]
+    with pytest.raises(ValidationError, match="8 spoken_numbers, at most 7"):
+        _validate(p)
+
+
+def test_a_mini_example_needs_its_numbers_listed():
+    p = deep(plan_dict())
+    p["segments"][2]["spoken_numbers"] = ["about one half"]
+    with pytest.raises(ValidationError, match="carries a mini_example, so the numbers"):
         _validate(p)
 
 

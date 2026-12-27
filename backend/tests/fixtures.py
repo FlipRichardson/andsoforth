@@ -42,7 +42,11 @@ def plan_dict() -> dict:
             "key_points": [{"text": f"Point {i}", "fact_ids": list(facts)}], "word_budget": words,
             "source_refs": ["Section 3"], "moments": [{"kind": k, "description": f"{k} here"} for k in moments],
             "layer": layer or ("build" if part == "key_idea" else None),
-            "spoken_numbers": ["about one half"] if part == "key_idea" else [],
+            # A segment with a worked example says that example's numbers too.
+            "spoken_numbers": (["about one half", "a budget of one hundred", "ten over the root",
+                                "eleven", "six point three"]
+                               if any(m == "mini_example" for m in moments)
+                               else ["about one half"] if part == "key_idea" else []),
         }
     return {
         "episode_title": "Smaller Model, More Data",

@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2.4 (2026-12-27).
+Version 2.5 (2026-12-27).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -14,6 +14,18 @@ place, fact IDs, total length, cold-open length, segment count, minimum
 segment length, and the one thing to remember: at most 25 words, no
 dashes) and sends violations back. There is no show memory and no
 archive yet (milestone 5), so: no callbacks to earlier episodes.
+
+Changes in version 2.5, from round 2 (the plan and the same five segments):
+- **A worked example's numbers belong in `spoken_numbers`.** 2.4 planned a
+  good toy calculation and listed none of its numbers, so the writer was not
+  allowed to say any of them and dropped the example. Checked in code.
+- **An interim_summary goes where the listener has lost the thread**, after a
+  reporting segment or before the wrap-up, never between two layers of one
+  explanation. 2.4 put one at the top of the stress layer, a minute after the
+  build layer said the same thing.
+- **The build layer states the claim; the stress layer tests it.** 2.4 put the
+  perturbation in both goals, so the script ran it twice in near-identical
+  words.
 
 Changes in version 2.4, from round 1 of the iteration loop (the plan and the
 first five segments of Chinchilla, step 3 only):
@@ -96,6 +108,7 @@ How to tell the story:
   - **build**: the mechanism derived so that the listener could rebuild it. Concrete before abstract. An analogy that carries the argument rather than decorating it, and the point where it breaks, chosen so that the break teaches something about the method. Numbers last, as confirmation. **This segment has the largest word budget in the episode** - give it the room and take it from the results and the "so what".
   - **stress**: the same idea under stress, which is what makes a second pass deeper instead of merely longer. The objection a sharp listener now has; or the historical wrong answer and why it was wrong; or the equation perturbed - what would change if this exponent were twice as large? If the old belief was wrong only because two measured numbers happen to be close, say so: that is what makes those numbers worth hearing.
   - **land**: the mechanism applied to one concrete case, ending on the prediction it makes. Not the outcome - whether the prediction held is what the "does it work" part answers.
+  - **The build layer states the claim; the stress layer tests it.** Write the perturbation, the objection or the failure case into the stress layer's goal only. Put into both and the script says it twice in near-identical words, the second telling has nothing left to resolve, and the stress layer turns into a recap.
 - **Depth means resolving a tension, not adding facts.** More methods, more precision and more corroboration are detail, not depth. When the paper reaches its result in several ways, pick the clearest for the explanation and give the others one sentence ("two other methods land in the same place"). Never a segment each.
 - A missing or rushed **result** is acceptable. A core idea that is not explained is not.
 - Explain why the mechanism works, not only what it finds: which quantities trade off against each other, and why the old answer was wrong.
@@ -104,6 +117,7 @@ How to tell the story:
 
 How to handle numbers:
 - A listener cannot scroll back. List in `spoken_numbers` the numbers that are actually said in the segment, at most three, written as they are spoken. Everything else stays in the key points for reference and in the show notes. Round where exactness does not matter ("about four times as many tokens"); keep the exact value in the fact.
+- **A worked example's own numbers are spoken numbers.** Where a segment carries a mini_example, list the numbers that example works with in `spoken_numbers` too, beside the paper's: a toy calculation whose arithmetic may not be said out loud cannot be worked, and the writer will keep only its conclusion, which is the one part that teaches nothing.
 - **A number the explanation turns on is always spoken.** Where a key point argues *because this value is such and such*, that value belongs in `spoken_numbers`, and it has first claim on the segment's three. A segment whose mechanism rests on a number that nobody says is a segment the listener cannot check.
 - **A number earns its place only if it licenses a conclusion the sentence without it would not.** "Sixty-seven point six against sixty" does not: "it won clearly" says the same thing. "Fifty-one of fifty-seven tasks" does, because that is breadth and no adjective gives it. "Forecasters expected this only by mid-2023" does, because it turns a score into eighteen months of progress. A scoreboard of benchmark results belongs in the show notes, never in the episode.
 - Leave out architecture, tokenizer and hyperparameter details unless the story depends on them.
@@ -126,6 +140,7 @@ Moments:
 - Analogy: take it from the brief where a good one exists. The break must be the instructive mismatch, the point where trusting the analogy would get the method wrong.
 - The disagreement must be real: a question on which a fair reader of this paper could land on either side, argued with the paper's evidence. Say who argues which side.
 - Light moments come out of the content and must be factually right. A joke that misstates the paper is an error, however funny.
+- **An interim_summary belongs where the listener has lost the thread**: after a segment that reported results, or before the wrap-up. Never at the start of a segment that continues the explanation the one before it was giving - there the listener is still holding the thread, and the summary spends the words the next step needed.
 - **A planned exchange gives the setup and the question to different hosts.** One host states the finding, the other asks what it means. Written onto one host it becomes a lecture with a fake audience.
 - **A moment may only use an image the listener already has.** Do not reach forward to the analogy of a later segment for a joke in an earlier one: the vehicle without the picture is noise.
 - Where the brief records exceptions to a summary claim, the plan uses the detailed result ("better on nearly every task"), not the summary word ("on everything").
