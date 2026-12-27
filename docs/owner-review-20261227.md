@@ -279,3 +279,28 @@ budget it was given, which is the plan's doing, not the segment's.
   fact check had made S8.11 say "negligible differences". Fails the number rule.
 - **The budget inversion, in one line:** this segment got 370 words and is largely
   recap and side detail; the mechanism got 236. Plan budgets were 382 and 260.
+
+## S9, wrap-up ("And So On, and So Forth")
+
+**What works:** the cold-open callback is explicit and closes the loop (S9.1); the
+sign-off is worked into the sentence rather than bolted on, with Nora taking it as
+the plan specified; and the baking analogy's reprise in S9.2 ("the field has been
+baking huge pans with too little batter") is **better than its debut** in S3.8.
+That is evidence for moving the analogy earlier: the image works as shorthand once
+the idea is held, which is exactly why it should precede the abstraction.
+
+- **The rule is stated five times in seven turns** (S9.1, S9.2, S9.3, S9.4, S9.7),
+  and the caveats twice back to back (S9.5 lists the three open edges, S9.6
+  restates the same three compressed). A wrap-up says the one thing once, in fresh
+  words. **S9.3 does that well**; everything around it is the loop.
+- **Evidence that plan 2.2's 25-word cap will work.** The plan's own 38-word
+  `one_thing_to_remember` appears nowhere in the script - it could not - and what
+  S9.3 invented instead is tighter and better: *"as compute grows, grow parameters
+  and tokens at the same rate, because today's giants are oversized for the roughly
+  three hundred billion tokens they saw."* 26 words. The script independently
+  produced the version the cap will now force.
+- **Nothing makes the listener keep thinking.** SPEC asks the wrap-up "what
+  stays?", and what stays is a rule heard eight times. The open edges are named but
+  framed defensively as limitations, when "does this hold past Gopher's scale?" is
+  a live research question. Framed as something to watch, it would send the
+  listener off curious rather than merely informed.
