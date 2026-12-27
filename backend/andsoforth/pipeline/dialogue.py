@@ -190,6 +190,8 @@ def segment_prompt_args(plan: PlanFile, seg: Segment, index: int, previous: str 
         other=next(names[k] for k in names if k != seg.lead),
         budget=seg.word_budget, lo=lo, hi=hi,
         previous_name=names[previous] if previous else None,
+        layer=seg.layer, spoken_numbers=seg.spoken_numbers,
+        is_reporting=seg.part in ("does_it_work", "so_what"),
         is_cold_open=seg.part == "cold_open", is_greeting=index == first_body,
         is_last=index == len(plan.segments) - 1,
     )
