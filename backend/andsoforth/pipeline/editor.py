@@ -93,7 +93,8 @@ def run(ctx: RunContext) -> None:
     if [x.id for x in draft.segments] != [x.id for x in plan.segments]:
         raise ValueError("the draft's segments do not match the plan; rerun step 3")
 
-    findings = check_script(draft.segments, cfg, signoff=plan.signoff_by)
+    findings = check_script(draft.segments, cfg, signoff=plan.signoff_by,
+                            spoken={s.id: s.spoken_numbers for s in plan.segments})
     ranges = {seg.id: (round(seg.word_budget * length.editor_min_ratio),
                        round(seg.word_budget * length.editor_max_ratio)) for seg in plan.segments}
     stable = dict(

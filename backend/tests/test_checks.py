@@ -134,3 +134,42 @@ def test_question_run():
         ("S2.2", "Nora asks question after question (S2.2 onwards): an interview, not a conversation")]
     s[1].turns[3].text = FILL + "."  # a statement in between breaks the run
     assert not [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "question_run"]
+
+
+def test_quantities_are_figures_not_counts():
+    from andsoforth.pipeline.checks import quantities_in
+    assert quantities_in("The loss has three terms and two fitted numbers.") == []
+    assert quantities_in("An exponent near one half, on fifty-one of fifty-seven tasks.") == [
+        "one half", "fifty-one", "fifty-seven"]
+    assert quantities_in("Ten times the budget buys three times each.") == ["Ten", "three"]
+
+
+def test_self_setup():
+    s = clean_script()
+    s[1].turns[2].text = "So the whole wrong answer came down to a schedule, " + FILL + "?"
+    found = [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "self_setup"]
+    assert [(f.where, f.message) for f in found] == []     # S2.2 is Nora's, S2.3 is Theo's
+    s[1].turns[1] = s[1].turns[2].model_copy(update={"speaker": "theo", "text": FILL + "."})
+    found = [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "self_setup"]
+    assert [f.where for f in found] == ["S2.3"]
+    assert found[0].message == ("Theo explains in S2.2 and then asks about it in S2.3: "
+                                "the question belongs to the other host")
+    # The same shape in the last turn is the handover into the next segment.
+    s[1].turns = s[1].turns[:3]
+    assert not [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "self_setup"]
+
+
+def test_unplanned_numbers():
+    s = clean_script()
+    s[1].turns[0].text = "Hi, this is and so on and so forth. Ten times the budget, an exponent near one half."
+    spoken = {"S2": ["ten times the budget"]}
+    found = [f for f in check_script(s, CONFIG, signoff="nora", spoken=spoken)
+             if f.rule == "unplanned_number"]
+    assert [(f.where, f.message) for f in found] == [
+        ("S2", "1 spoken as figures but not in the plan's spoken_numbers (one half): "
+               "say them in words or add them to the plan")]
+    # Without a plan the rule stays quiet, and a planned number is not a finding.
+    assert not [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "unplanned_number"]
+    spoken["S2"].append("an exponent near one half")
+    assert not [f for f in check_script(s, CONFIG, signoff="nora", spoken=spoken)
+                if f.rule == "unplanned_number"]

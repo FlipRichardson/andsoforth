@@ -49,6 +49,11 @@ NUMBER = re.compile(
     re.IGNORECASE,
 )
 _NOT_A_NUMBER = {"one", "half", "quarter", "point", "zero"}  # "the one thing", "point out", ...
+# A bare small integer is a count ("three terms", "two numbers") unless one of
+# these follows it, which makes it a quantity ("three times", "seventy billion").
+_COUNTS = {str(n) for n in range(1, 13)} | set(_UNITS[:13])
+_QUANTIFIES = {"times", "hundred", "thousand", "million", "billion", "trillion",
+               "percent", "point", "of", "trillion-token", "x"}
 
 
 class Finding(BaseModel):
@@ -63,6 +68,20 @@ def numbers_in(text: str) -> list[str]:
     return [n for n in found if n.lower() not in _NOT_A_NUMBER]
 
 
+def quantities_in(text: str) -> list[str]:
+    """numbers_in without the bare counts: what the listener hears as a figure."""
+    out = []
+    for m in NUMBER.finditer(text):
+        n = m.group().strip()
+        if n.lower() in _NOT_A_NUMBER:
+            continue
+        after = text[m.end():].lstrip().split(" ", 1)[0].strip(".,;:!?").lower()
+        if n.lower() in _COUNTS and after not in _QUANTIFIES:
+            continue
+        out.append(n)
+    return out
+
+
 def _phrase_re(phrase: str) -> re.Pattern:
     """Words in order, any punctuation between them. A phrase that is a question must be asked
     ("Compared to what?" is not in "compared to what they could have been")."""
@@ -75,7 +94,9 @@ def _snippet(text: str, n: int = 60) -> str:
     return text if len(text) <= n else text[: n - 3] + "..."
 
 
-def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) -> list[Finding]:
+def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
+                 spoken: dict[str, list[str]] | None = None) -> list[Finding]:
+    """`spoken`: the numbers the plan means each segment to say out loud, by segment id."""
     show = config.show
     hosts = set(show.hosts)
     names = {k: config.cast.characters[k].name for k in show.hosts}
@@ -189,6 +210,26 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
                                             f"refer back elsewhere, unless this is the same idea taught "
                                             f"in another register (image, then arithmetic, then rule)")
 
+    # A host asking about what he has just explained himself (editor v1 on
+    # Chinchilla, S4.3/S4.4). A question in the last turn is the handover that
+    # earns the next segment, so it is left alone.
+    for s in segments:
+        for i, (a, b) in enumerate(zip(s.turns, s.turns[1:-1]), 1):
+            if a.speaker == b.speaker and b.text.rstrip().endswith("?"):
+                add("self_setup", f"{s.id}.{i + 1}",
+                    f"{names.get(b.speaker, b.speaker)} explains in {s.id}.{i} and then asks about it "
+                    f"in {s.id}.{i + 1}: the question belongs to the other host")
+
+    # Numbers the plan did not mean to be spoken (SPEC 4, spoken_numbers).
+    for s in segments:
+        planned = {n.lower() for e in (spoken or {}).get(s.id, []) for n in numbers_in(e)}
+        said = {n.lower() for t in s.turns for n in quantities_in(t.text)}
+        extra = sorted(said - planned)
+        if spoken is not None and extra:
+            add("unplanned_number", s.id,
+                f"{len(extra)} spoken as figures but not in the plan's spoken_numbers "
+                f"({'; '.join(extra)}): say them in words or add them to the plan")
+
     # talk share and number density per segment, talk share per episode
     totals = dict.fromkeys(hosts, 0)
     for s in segments:
@@ -212,4 +253,4 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
     return out
 
 
-__all__ = ["Finding", "check_script", "numbers_in"]
+__all__ = ["Finding", "check_script", "numbers_in", "quantities_in"]

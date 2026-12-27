@@ -321,7 +321,9 @@ def _furthest(ws: Workspace) -> tuple[str, Dialogue] | None:
 def _script_checks(ws: Workspace) -> list[str]:
     """The code checks (SPEC 5) on the furthest script, grouped by rule."""
     label, d = _furthest(ws)
-    found = check_script(d.segments, get_config(), signoff=load_plan(ws.plan).signoff_by)
+    plan = load_plan(ws.plan)
+    found = check_script(d.segments, get_config(), signoff=plan.signoff_by,
+                         spoken={s.id: s.spoken_numbers for s in plan.segments})
     note = ("The editor (step 4) gets these as input." if label.startswith("dialogue")
             else "What is left after the editor; step 6 handles some of it (numbers, long turns).")
     out = ["## Script checks", "", f"*Code checks on the script ({label}, SPEC 5), without an LLM. Turns are "
