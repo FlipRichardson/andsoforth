@@ -359,3 +359,166 @@ keeping the recitation is the Phase 4 failure mode** -- it is what happened in
 round 0, where the mechanism was cut to feed the recap. This is written down
 before the result so that reading it afterwards is a test and not a
 rationalisation.
+
+## Attention, the full run through step 5: the result
+
+Run `20261227-attention-3df4`, `resume --to-step 5`. Prompt versions as
+recorded in `prompt_versions.json`: metadata 1, brief 2.1, plan 2.10,
+dialogue 3.5, editor 1.1, factcheck 2.1. Nine segments, 2,273 words in the
+final script. **This is the first complete script since round 0, and the first
+time steps 4 and 5 ran against a plan 2.x script at all.**
+
+### The prediction scored
+
+The prediction written in the section above was half right, and the half it
+got wrong is the more useful half.
+
+**Right, and it is the result that matters.** The worked example survived the
+editor *and* the fact check with its premise and arithmetic intact: dot
+products eight and four, key dimension sixteen, divide by four, scaled scores
+two and one, softmax about seventy-three and twenty-seven percent. The fact
+check's own verdict on the stress layer's reuse of it reads
+
+| Turn | Claim | Kind | Verdict | Basis |
+|---|---|---|---|---|
+| S5.4 | Toy premise: remove the scaling, raw dot products of sixteen and eight | example | **correct** | Premise stated in the script; example's own numbers, not the paper's |
+
+which is factcheck 2.1's new rule firing on exactly the case that destroyed
+round 0, where the fact check substituted the paper's fitted values into a toy
+and made it unfollowable. Phase 4 can be called confirmed on this point.
+Note that no finding came back `report_only`: the toy was judged correct
+outright, which is a better outcome than being reported.
+
+**Right, but smaller than it looks.** "Compared to what?" is gone from S4,
+replaced by the specific "And per layer, against recurrence?". But the phrase
+*class* survived: the `argues_in` check now reports `S9.10: 'Who would
+actually use this on Monday?' is how Theo disagrees, but the disagreement is
+planned for S7`. Seven rounds in, the habit moves rather than dies. The check
+catches it wherever it lands, which is the point of putting it in code.
+
+**Wrong, and instructive.** The parts list was not cut. The editor turned the
+recitation into *Q&A recitation*:
+
+```
+S4.28 THEO: Okay, the whole model around that, then.
+S4.29 NORA: The encoder is a stack of six identical layers, each with
+            multi-head self-attention then a feed-forward network, all in a
+            five-hundred-twelve-dimensional space, with residual connections
+            and layer normalization around each sub-layer.
+S4.30 THEO: And the decoder?
+S4.31 NORA: Six layers too, adding masked self-attention...
+```
+
+Neither question is a question. Alternating speakers make the passage pass
+every check we have while it stays a list. **A list split across two speakers
+is still a list** -- that is the gap, and no current rule closes it.
+
+### The regression nobody predicted: the editor chops turns
+
+The editor took S4 from 26 turns / 633 words to **38 turns / 626 words**. It
+cut seven words and added twelve turns. Mean turn length across S4 fell from
+24 to 16 words, with Theo given turns of three, four, five and seven words.
+Across the episode the consequence is measurable: `talk_share` reports **Nora
+65 %, Theo 35 %**, outside the 50 +- 10 band, for the first time in any run.
+
+The cause is a rule that exists in one prompt and not the other. `dialogue.md`
+3.3 says a turn carrying a step of an argument needs forty words or more.
+`editor.md` says nothing about turn length, so the editor optimises for
+liveliness and chops. This is the project's standing lesson in its plainest
+form yet: **a rule holds only where a code check enforces it, and a rule in
+one prompt does not reach the step after it.**
+
+### What the fact check found
+
+86 claims in 84 turns: 82 correct, 1 misleading, 3 wrong. All four findings
+were applied to the final script.
+
+| Turn | Claim | Verdict |
+|---|---|---|
+| S1.3 | The model never reads in order | misleading: the decoder is auto-regressive; only the encoder is fully parallel |
+| S3.1 | In every one of those systems attention sat alongside the recurrence, never instead of it | wrong: the paper says "in all but a few cases [27]" |
+| S6.2 | A recurrent chain would need nine sequential steps to carry the signal from first word to last | wrong: the sentence the script quotes has eleven words |
+| S7.1 | They report both quality and training compute for every competitor they cite, on both language pairs | wrong: ByteNet has no training cost and no EN-FR; Deep-Att has no EN-DE |
+
+**Three of the four are the same failure: a universal quantifier the paper does
+not support.** "Never", "every ... never", "every ... both". The hosts reach
+for absolutes because they punch, and the paper almost always hedges. This is
+one prompt rule away from being fixable and it is not yet written anywhere.
+
+The fourth is different and worth its own note: **"nine sequential steps" came
+from the plan.** It is in S6's `spoken_numbers`, so the error was introduced at
+step 2 and propagated through step 3 and step 4 untouched. The fact check is
+the only net that caught it. That is an argument for keeping step 5 even when
+the script looks clean.
+
+### Two check bugs this run exposed
+
+Both in `unplanned_number` (`pipeline/checks.py`), both making the review
+noisier than the script deserves:
+
+1. **Years are flagged as spoken numbers.** S1 "twenty fourteen", S2 "twenty
+   seventeen", S9 "twenty fourteen". `unspoken_baseline` in `review.py`
+   already ignores years via `_is_year`; `unplanned_number` does not. Fix:
+   use the same test.
+2. **The exemption does not follow a reused example.** `worked` is built in
+   `review.py` as the set of segments holding a `mini_example` *moment*. S4 has
+   one, so S4 is exempt; S5 takes the same toy into the stress layer and is
+   not, so "sixteen and eight" and "ninety-nine point nine percent" are
+   reported as unplanned. Fix: a segment that speaks numbers belonging to
+   another segment's `mini_example` inherits the exemption.
+
+Note also that `mini_example` as a *field* is empty on all nine segments --
+the example lives entirely in the moments. Any future rule that keys on the
+field will silently never fire, which is how three prompt rules were lost
+earlier in this log.
+
+A third, lesser noise source: `repeated_fact` produced **14 findings**, the
+largest being F13 across S4.12-S4.21 and S5.4-S5.7 -- which is the toy being
+taught in the build layer and then stressed, exactly as designed. The check's
+own message already says "unless this is the same idea taught in another
+register", so it is reporting something it knows may be correct. The top of
+`review.md` is now a wall of text. Worth a cap or a layer-aware exemption.
+
+### The run crashed after the paid work, on a stale import
+
+The run finished all five steps and then died in `_write_review` with
+`ImportError: cannot import name 'as_number' from 'andsoforth.pipeline.checks'`.
+
+Cause: `checks.py` was edited *while the run was in flight* (commit `ea7df49`,
+adding `as_number`). `review.py` is imported lazily at the very end of `_run`,
+so it was compiled from the new file on disk and asked for `as_number` from
+the `checks` module already sitting in `sys.modules` from process start -- the
+old one, without it.
+
+**Nothing paid was lost**, because every step writes its output before the
+next begins, and `_write_review` makes no API calls. Recovery was
+`python -m andsoforth review <id>` in a fresh process.
+
+The lesson is the code counterpart of the prompt-read-once guarantee recorded
+earlier in this log: **prompts are safe to edit mid-run, module-level code is
+not.** A lazily imported module compiled late against modules imported early is
+the specific trap. If code must change during a long run, edit it and let the
+run finish on the old objects, or expect to re-run the free tail.
+
+### Spend
+
+27 calls, 709,241 in (417,792 cached), 393,997 out (349,633 reasoning), 52 min
+of call time, 15 OCR pages. Roughly $3, against the $2.60 estimated when the
+run was approved. By step: metadata 1, brief 1, plan 2, dialogue 14, editor 1,
+rewrite 7, factcheck 1.
+
+### What to do next, in order
+
+1. **Give the editor a turn-length floor, backed by a code check.** The rule
+   belongs in `editor.md` *and* in `checks.py`, because the editor is the step
+   that breaks it. The check should fire when a rewrite raises a segment's
+   turn count without raising its word count.
+2. **A rule against unsupported absolutes.** "Never", "every", "all", "no" as
+   claims about the paper need the paper's own hedge. Three of four fact-check
+   findings this run. Belongs in `dialogue.md` and in `plan.md`, since the plan
+   is where "nine sequential steps" entered.
+3. **A rule that a list split between two speakers is still a list**, aimed at
+   the S4.28-S4.31 pattern. Hardest of the three, and the one most likely to
+   need a code check rather than prose, since the model demonstrably satisfies
+   "make it a dialogue" by inserting prompts rather than reasons.
+4. Fix the two `unplanned_number` bugs and cap `repeated_fact`.

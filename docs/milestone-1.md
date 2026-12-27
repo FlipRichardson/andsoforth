@@ -2,68 +2,109 @@
 
 Goal and acceptance (SPEC 10): three real papers (Chinchilla, BatchNorm, a third one from the owner) produce scripts that the owner reads and rates **before** any audio is made.
 
-Plan approved by the owner on 2026-12-13. One commit per step; never push without asking (nothing has been pushed yet).
+Plan approved by the owner on 2026-12-13. One commit per step; never push without asking. The owner pushed through `2bfaa22` on 2026-12-27; 2 commits after it are unpushed (no git credentials in this environment, so pushing is his action).
 
 ## Next session: start here
 
-State after the owner's segment-by-segment review of 2026-12-27 and four rounds
-of the cheap iteration loop. 161 tests pass. Nothing has been pushed; about 25
-commits sit on `main` waiting for the owner's go-ahead.
+State after the owner's segment-by-segment review of 2026-12-27, five rounds
+of the cheap iteration loop on Chinchilla, and **one complete run through step
+5 on the Attention paper**. 174 tests pass. 70 commits on `main`; the owner
+pushed through `2bfaa22` himself, and **2 commits are unpushed** (there are no
+git credentials in this environment, so pushing is his action).
 
-**What changed since the review.** The owner read the first complete script
-segment by segment and the findings became binding decisions, written up in
-`docs/owner-review-20261227.md` and folded into `SPEC.md` section 4. The short
-version: the core explanation outranks coverage, depth means resolving a
-tension rather than adding facts, the key idea runs in three layers (build,
-stress, land), and two of the rules that had made explanation impossible were
-our own -- a 35-word turn cap with no listening-test evidence and a check that
-forbade any two consecutive turns by one host.
+**Where the work stands.** The owner read the first complete script segment by
+segment and the findings became binding decisions, written up in
+`docs/owner-review-20261227.md` and folded into `SPEC.md` section 4: the core
+explanation outranks coverage, depth means resolving a tension rather than
+adding facts, the key idea runs in three layers (build, stress, land), and two
+of the rules that had made explanation impossible were our own. Five rounds of
+the loop then rebuilt steps 2 and 3 around that, and the full Attention run
+tested steps 4 and 5 against the result for the first time.
 
-**The loop he asked for is running.** `resume <id> --from-step 2 --to-step 3
+**The loop he asked for.** `resume <id> --from-step 2 --to-step 3
 --max-segments 5` rewrites the plan and the first five segments only -- the
 cold open, the problem and all three key-idea layers -- for about one fifth of
-a full run. Steps 0 and 1 are never repeated. Each round is kept in
-`data/baselines/r<n>-chinchilla/` so two drafts can be read side by side. The
-round-by-round account is `docs/iteration-log.md`; the summary is that round 1
-got the derivation into the script for the first time, round 2 fixed the form
-and lost the substance, and round 3 produced the best draft so far.
+a full run. Steps 0 and 1 are never repeated. Rounds are kept in
+`data/baselines/r<n>-chinchilla/`. The full round-by-round account, including
+the Attention run and everything it exposed, is `docs/iteration-log.md`. Read
+that file before changing any prompt: it records three rules that were written
+into prompt files but never reached the model, and the listening-test evidence
+behind the ones that must not be relaxed.
 
-**Read `data/baselines/r3-chinchilla/review.md`, the key-idea segments.** The
-worked example now runs five turns with the hosts alternating: the premise is
-spoken out loud, three splits of the same budget are compared, and the balanced
-one wins by about five times. The arithmetic is correct and a listener can
-follow it by ear. This is the thing that was broken in the first script and in
-round 2, and it is the single most useful thing to judge.
+**Read this first: `data/episodes/20261227-attention-3df4/review.md`.** Nine
+segments, 2,273 words, the first complete script since round 0 and the one
+waiting to be rated. The key-idea build layer (S4) is the thing to judge: it
+derives each component from a question instead of listing it, opens on the
+search-engine analogy and breaks it two turns later, and works a toy through
+scaled dot-product attention that a listener can follow by ear.
 
-**One change needs the owner's eye, because it reshapes every episode.** The
-standard profile's arc share for the key idea went from 35 % to 45 %, taken
-from `problem`, `does_it_work` and `so_what`. At 35 % split over three layers
-the build layer came out at 18 % of the episode, which is less than the single
-key-idea segment got in the first script he already judged too fast. His review
-licenses the trade ("if one result is missing or too fast we would rather
-accept this"), but it is his call: the note and the revert instruction are in
-`config/profiles.yaml`.
+### What the Attention run settled, and what it opened
 
-**Still open, in this order:**
-1. **Phase 4, the editor and the fact check.** Untouched by the loop so far,
-   because the loop stops at step 3. The editor invents causes (two runs in a
-   row), compressed the worked example's premise away, and cut the mechanism to
-   feed the recap. The fact check then read the bare numbers as claims about
-   the paper and substituted the paper's fitted loss, which is arithmetically
-   right and useless by ear. It needs a verdict for "toy example, premise
-   missing" that asks for the premise instead of replacing it, and corrections
-   landing inside a planned moment should be reported rather than applied
-   silently.
-2. **One full run through step 5** for the owner to rate, once the loop stops
-   finding things in step 3.
-3. **1.12: the other two papers.** `batchnorm.pdf` and `attention.pdf` are in
-   `data/inbox/ml/`, and the owner has said he knows the Attention paper and
-   remembers it explaining poorly, which makes it the interesting test. Three
-   rounds deep on Chinchilla is already close to tuning *to* one paper rather
-   than testing *with* it.
-4. **Decide which Solar RRL PDF to use.** The two files in `data/inbox/ml/`
-   differ by checksum despite both being 3.2 MB. Unless the owner says
-   otherwise, the `-1` will be used.
+**Settled, and it was the last untested part of the pipeline.** The fact check
+left the toy example alone instead of substituting the paper's own figures into
+it -- the failure that destroyed round 0. Its verdict on the reused toy reads
+"Premise stated in the script; example's own numbers, not the paper's". The
+editor kept the premise and the arithmetic too. Phase 4 is confirmed on that
+point.
+
+**Opened, in the order worth fixing (details and line references in
+`docs/iteration-log.md`):**
+
+1. **The editor chops turns and nothing stops it.** It took S4 from 26 turns /
+   633 words to 38 turns / 626 words: seven words cut, twelve turns added, mean
+   turn length 24 down to 16, Theo given turns of three and four words. Across
+   the episode `talk_share` now reports Nora 65 % / Theo 35 %, outside the
+   50 +- 10 band for the first time. `dialogue.md` requires forty words for a
+   turn carrying an argument; `editor.md` says nothing about turn length. Fix
+   in both the prompt and `checks.py`, since the rule is broken by the step
+   that has no rule.
+2. **A list split between two speakers is still a list.** The editor did not
+   cut the architecture recitation in S4; it converted it to Q&A recitation
+   (S4.28 "Okay, the whole model around that, then." then a 31-word stack
+   list, S4.30 "And the decoder?" then a 21-word list). Neither question is a
+   question, and alternating speakers make the passage pass every check we
+   have. Likely needs a code check, because the model satisfies "make it a
+   dialogue" by inserting prompts rather than reasons.
+3. **Unsupported absolutes.** Three of the fact check's four findings were a
+   universal quantifier the paper does not support: "the model never reads in
+   order", "in every one of those systems ... never instead of it", "every
+   competitor ... on both language pairs". One prompt rule, in `dialogue.md`
+   and `plan.md`.
+4. **Two `unplanned_number` bugs and one noisy check.** It flags years, which
+   `unspoken_baseline` already ignores; and the worked-example exemption does
+   not follow the toy when the stress layer reuses it. Separately
+   `repeated_fact` produced 14 findings, the largest of them the toy being
+   taught then stressed as designed.
+
+**One change still needs the owner's eye, because it reshapes every episode.**
+The standard profile's arc share for the key idea went from 35 % to 45 %,
+taken from `problem`, `does_it_work` and `so_what`. His review licenses the
+trade ("if one result is missing or too fast we would rather accept this"),
+but it is his call: the note and the revert instruction are in
+`config/profiles.yaml`. Plan 2.10, written after the Attention plan came back
+as a parts list, also wants his eye. Note that `episode.json` freezes the
+resolved profile, so a config change never reaches an existing episode; do not
+hand-edit it.
+
+**Also open:**
+- **1.12: BatchNorm.** `data/inbox/ml/batchnorm.pdf` is still unused. Five
+  rounds on Chinchilla plus one paper is close to tuning *to* two papers.
+- **Decide which Solar RRL PDF to use.** The two files in `data/inbox/ml/`
+  differ by checksum despite both being 3.2 MB. Unless the owner says
+  otherwise, the `-1` will be used.
+
+**Two operational gotchas, both learned the hard way:**
+- **Do not edit module-level code while a run is in flight.** Prompts are safe
+  (`prompting._load` is `lru_cache`d, one read per process, so a mid-run prompt
+  edit cannot produce a mixed-version script). Code is not: editing
+  `checks.py` mid-run crashed the Attention run's `_write_review`, because
+  `review.py` is imported lazily at the end and met the stale `checks` module
+  from process start. Nothing paid was lost -- every step writes before the
+  next begins -- and `python -m andsoforth review <id>` in a fresh process
+  recovered it.
+- **A background watcher must match what failure prints.** The watcher for
+  this run grepped for `done|failed|interrupted` and a Python traceback
+  matches none of them, so it waited on a line that would never come.
 
 The owner judges content and sound. Before each paid run: ask, state the
 expected cost, and report the actual tokens afterwards.
@@ -92,16 +133,17 @@ expected cost, and report the actual tokens afterwards.
 |---|---|---|
 | `metadata.md` | 1 | yes (Chinchilla) |
 | `brief.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
-| `plan.md` | 2.2 | v1, v2 and 2.1 on Chinchilla; 2.2 (one thing: 25 words, no dashes) not yet |
-| `dialogue.md` | 2 | v1 and v2 on Chinchilla |
-| `editor.md` | 1.1 | v1 and 1.1 on Chinchilla (1.1 on 2026-12-27: 99 % of length, no retry, first `keep`) |
-| `factcheck.md` | 2 | v1 on Chinchilla (missed known errors); v2 twice (5 findings on 2026-12-14, 7 on 2026-12-27) |
+| `plan.md` | 2.10 | v1 to 2.1 on Chinchilla; 2.3 to 2.7 in loop rounds 1 to 5; 2.9 and 2.10 on Attention |
+| `dialogue.md` | 3.5 | v1, v2 on Chinchilla; 3 to 3.3 in loop rounds 1 to 5; 3.5 on Attention |
+| `editor.md` | 1.1 | 1.1 on Chinchilla and on Attention. **Unchanged through the whole loop** -- the loop stops at step 3, so every editor finding is from two runs only |
+| `factcheck.md` | 2.1 | v2 twice on Chinchilla (5 findings, then 7); 2.1 on Attention (4 findings, all applied, toy left alone) |
 
 Each prompt's header lists what changed and why; the evidence is in `docs/llm-notes.md`.
 
 ## Episodes
 
-- `20261227-chinchilla-12ce` (Linux, 2026-12-27): status `finished` through step 5. **The current script, and the one waiting to be rated.** Plan 2.1 (nine segments), dialogue 2, editor 1.1, fact check 2 with 7 findings applied. 2,224 words, about 14.8 minutes.
+- `20261227-attention-3df4` (Linux, 2026-12-27): status `finished` through step 5. **The current script, and the one waiting to be rated.** Plan 2.10, dialogue 3.5, editor 1.1, factcheck 2.1 with 4 findings applied. Nine segments, 2,273 words. Key idea 45 % of the arc; build layer S4 at 54 % of the key idea.
+- `20261227-chinchilla-12ce` (Linux, 2026-12-27): status `finished` through step 5. Round 0, superseded as the reference script. Plan 2.1 (nine segments), dialogue 2, editor 1.1, fact check 2 with 7 findings applied. 2,224 words, about 14.8 minutes.
 - `20261213-chinchilla-6d62` (Windows, 2026-12-13 to 15): finished through step 5, with `compare_v1/`, `compare_v2/` and `compare_fc_v1/`. **Only on the Windows machine**; its findings live in `docs/llm-notes.md`.
 - Not created yet: BatchNorm (`data/inbox/ml/batchnorm.pdf`, 11 pages) and the owner's paper (`data/inbox/ml/Solar RRL - 2022 - Kunze - Contactless Inline IV Measurement of Solar Cells Using an Empirical Model.pdf`, 10 pages, two columns, no appendix, channel `ml`: the core is a CNN). Create with `.venv/bin/python -u -m andsoforth run <pdf>`.
 
@@ -124,22 +166,23 @@ After the dialogue v2 run the plan was a list of edits; on the owner's request f
 
 ## Waiting for the owner
 
-- Reading and rating the Chinchilla script (`review.md`).
+- **Reading and rating a complete script.** Now `data/episodes/20261227-attention-3df4/review.md` (Attention, plan 2.10). This is milestone 1's acceptance criterion and nothing has been judged since round 0.
+- Plan 2.10 and the 45 % key-idea arc share, both of which reshape every episode.
 - Pin a dated Mistral Large model ID? The API only reports `mistral-large-latest` (see `docs/llm-notes.md`).
 - Optional: read `data/episodes/20261213-chinchilla-6d62/review.md`.
 
 ## Open design points
 
-- **Numbers by ear: now decided by evidence, needs building.** The prose rule "about three numbers per segment" has been ignored in every plan run (2026-12-14: S5 had 20; 2026-12-27: S2 has 13, S6 has 12), and the editor does **not** thin them out either (S4: 16 numbers in 272 words after the rewrite). The condition in the old wording ("if the editor cannot thin them out") is answered. Give the plan a separate field for the numbers the listener hears and check it in code.
+- **RESOLVED 2026-12-27, built.** `spoken_numbers` per segment, capped and checked in code (`MAX_SPOKEN_NUMBERS = 3`, 7 where there is a worked example), with `unplanned_number` on the script. Two bugs remain, listed under "start here". Original entry: **Numbers by ear: now decided by evidence, needs building.** The prose rule "about three numbers per segment" has been ignored in every plan run (2026-12-14: S5 had 20; 2026-12-27: S2 has 13, S6 has 12), and the editor does **not** thin them out either (S4: 16 numbers in 272 words after the rewrite). The condition in the old wording ("if the editor cannot thin them out") is answered. Give the plan a separate field for the numbers the listener hears and check it in code.
 - **The editor invents causes.** Two runs, two invented reasons ("because each one matches the learning-rate cycle", "to be conservative"). It fills a missing *why* by making one up. Needs its own rule in `editor.md`.
-- **A worked example loses its premise.** The plan's toy loss function was compressed away by the editor, so the fact check read the numbers as claims about the paper and "corrected" them into nonsense (2026-12-27). Two fixes: the editor keeps a premise in the script, and the fact check gets a verdict for "premise missing" that asks for it instead of substituting the paper's numbers.
-- **Proposed mechanism for both number problems (one change, not two): the plan says where every spoken number comes from.** One field per segment for the numbers the listener hears, capped and checked in code, and a mark on the ones that are **invented illustration** rather than the paper's. The mark is what actually fixes the mini example: today the fact check has no way to tell a toy premise from a claim about the paper, so it guessed, and substituting the paper's fitted loss was the only move open to it. Told which numbers are illustrative, it checks them for internal consistency instead. Needs the owner's view on how much invention a toy example may contain.
+- **RESOLVED 2026-12-27, confirmed on the Attention run.** The editor kept the toy's premise and arithmetic, and factcheck 2.1 judged the reused toy "correct -- premise stated in the script; example's own numbers, not the paper's" instead of substituting the paper's figures. Original entry: **A worked example loses its premise.** The plan's toy loss function was compressed away by the editor, so the fact check read the numbers as claims about the paper and "corrected" them into nonsense (2026-12-27). Two fixes: the editor keeps a premise in the script, and the fact check gets a verdict for "premise missing" that asks for it instead of substituting the paper's numbers.
+- **RESOLVED 2026-12-27, built as described.** The toy is marked by a `mini_example` moment, which both exempts it from the density checks and tells the fact check it is illustration. Note the field `mini_example` is empty on every segment -- only the moment is set -- so a future rule keyed on the field would silently never fire. Original entry: **Proposed mechanism for both number problems (one change, not two): the plan says where every spoken number comes from.** One field per segment for the numbers the listener hears, capped and checked in code, and a mark on the ones that are **invented illustration** rather than the paper's. The mark is what actually fixes the mini example: today the fact check has no way to tell a toy premise from a claim about the paper, so it guessed, and substituting the paper's fitted loss was the only move open to it. Told which numbers are illustrative, it checks them for internal consistency instead. Needs the owner's view on how much invention a toy example may contain.
 - **Reframe on the editor inventing causes: fix the correction, not only the editor.** A rewriting model inventing a plausible cause is expected behaviour, and the design already says so ("a rewrite introduces new errors, as expected; the fact check must catch them") — and the fact check *did* catch both instances. What is actually broken is the correction step: it rewrites one turn while blind to the moment that turn belongs to, which is how it broke the mini example. A correction that lands inside a planned moment should be reported for a decision instead of applied silently. The editor rule about causes is worth adding as a second line, not as the fix.
-- **`repeated_fact` counts one moment as a repetition.** The mini example's turns all carry the same fact IDs, which the check reports as a repetition across segments. Exclude consecutive turns of one moment, or count segments rather than turn groups.
+- **`repeated_fact` counts one moment as a repetition, and it got worse.** The Attention run produced **14 findings**, the largest being the toy taught in the build layer and then stressed in S5 -- which is the design. The check's own message already says "unless this is the same idea taught in another register", so it reports what it knows may be correct, and the top of `review.md` is now a wall of text. Exclude consecutive turns of one moment, make it layer-aware, or cap the section.
 - **Reasoning tokens are the cost driver, confirmed:** 88 % of all output tokens (275,335 of 312,289), worst in the plan step. Whether reasoning can be limited for the simple calls (metadata) is still open.
 - **Cache warm-up:** steps that make a single call (metadata, brief, plan, editor notes, fact check) get zero cache hits; only the segment loops benefit (76 % on dialogue, 74 % on the rewrites).
 - **Several sources per episode:** fact IDs still collide across sources (needs `S2F14`-style prefixes). Milestone 1 uses one paper per episode.
-- **Check thresholds** (`pipeline/checks.py`): the talk-share margin now has real data against it (S2 and S6: a lead with 46 % and 44 %). Still first guesses; tune when more scripts exist.
+- **Check thresholds** (`pipeline/checks.py`): the talk-share margin has real data both ways now. Per segment a lead at 46 % and 44 % was fine (S2, S6, round 0); across the Attention episode Nora reached **65 %** because the editor chopped Theo into three- and four-word turns, which is a genuine failure the band caught. Keep the band; the fix belongs in the editor, not the threshold.
 
 ## Spend so far
 
@@ -178,6 +221,19 @@ Night of 2026-12-26/27 (Linux):
 | TTS characters | 0 |
 | Scripts complete (step 5) | 1 (Chinchilla, `20261227-chinchilla-12ce`) |
 | Episodes against the session budget | 1 of 5 |
+
+### Session 2026-12-27 (Linux, the iteration loop and the Attention run)
+
+| What | Amount |
+|---|---|
+| Loop rounds 1 to 5 | `--from-step 2 --to-step 3 --max-segments 5` on Chinchilla, about one fifth of a full run each. Round 3 was billed three times over, because a validator rule rejected a correct plan twice before it was found to be wrong (see `docs/iteration-log.md`) |
+| Attention plan reruns | 2.9, then 2.10 after the first came back as a parts list |
+| Attention full run (`20261227-attention-3df4`) | 27 calls, 709,241 in (417,792 cached), 393,997 out (349,633 reasoning), 52 min of call time |
+| of which | metadata 2,211 / 2,639; brief 13,119 / 17,072; plan 2 calls 23,830 / 60,147; dialogue 14 calls 366,547 / 143,797; editor notes 30,274 / 26,953; rewrite 7 calls 250,711 / 98,950; factcheck 22,549 / 44,439 |
+| OCR pages | 15 (Attention) |
+| TTS characters | 0 |
+| Scripts complete (step 5) | 1 (Attention) |
+| Cost of the full run | roughly $3, against the $2.60 estimated when it was approved |
 
 ## Environment notes
 
