@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2.2 (2026-12-27).
+Version 2.3 (2026-12-27).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -14,6 +14,29 @@ place, fact IDs, total length, cold-open length, segment count, minimum
 segment length, and the one thing to remember: at most 25 words, no
 dashes) and sends violations back. There is no show memory and no
 archive yet (milestone 5), so: no callbacks to earlier episodes.
+
+Changes in version 2.3, from the owner reading the first complete script
+(docs/owner-review-20261227.md). The episode was factually sound and never
+explained anything: the key idea took a third of the running time, stated the
+mechanism five times at the same depth, and gave eleven words to the one
+argument that mattered, while the closing recap got the largest budget.
+
+- **The key idea runs in three layers: build, stress, land**, one segment
+  each, named in the `layer` field. Depth means resolving a tension, not
+  adding facts: 2.1 produced "three terms in the loss", "three methods, one
+  answer" and "predictions for real budgets", which are three subject
+  headings at one depth.
+- **The build segment carries the largest word budget in the episode**,
+  checked in code. 2.1 gave the mechanism 260 words and the recap 382.
+- **`spoken_numbers`: the numbers the listener actually hears**, at most
+  three per segment, each licensing a conclusion on its own. The prose rule
+  "about three numbers per segment" was ignored in every run (2.1: 13 numbers
+  in one segment's key points, 12 in another), so it is a field now.
+- **A segment ends on the line that earns the next one**, and a reporting
+  segment opens with its verdict. 2.1 ended the problem segment by asking the
+  question it had opened with, for the sixth time in ninety seconds.
+- **The cold open may spend one concrete, surprising fact**, even if a later
+  segment says it again.
 
 Change in version 2.2, from the run of 2026-12-27 (docs/llm-notes.md):
 - **The one thing to remember is one sentence the listener can repeat**,
@@ -51,19 +74,27 @@ The goal of the show: listeners understand the paper's approach thoroughly, and 
 
 How to tell the story:
 - Follow the listener's questions, not the paper's sections. Use the arc parts given below, in that order. A part may have more than one segment (for example the key idea split in two), but every part needs at least one.
-- The key idea is the largest part. Explain the mechanism once, properly, by the route that is most intuitive by ear. When the paper reaches its result in several ways (several experiments, approaches or proofs), pick the clearest one for the explanation and use the others as corroboration in a sentence or two ("two other methods land in the same place"). Do not walk through them one by one.
+- The key idea is the largest part, and it runs in three layers, one segment each, named in the `layer` field:
+  - **build**: the mechanism derived so that the listener could rebuild it. Concrete before abstract. An analogy that carries the argument rather than decorating it, and the point where it breaks, chosen so that the break teaches something about the method. Numbers last, as confirmation. **This segment has the largest word budget in the episode** - give it the room and take it from the results and the "so what".
+  - **stress**: the same idea under stress, which is what makes a second pass deeper instead of merely longer. The objection a sharp listener now has; or the historical wrong answer and why it was wrong; or the equation perturbed - what would change if this exponent were twice as large? If the old belief was wrong only because two measured numbers happen to be close, say so: that is what makes those numbers worth hearing.
+  - **land**: the mechanism applied to one concrete case, ending on the prediction it makes. Not the outcome - whether the prediction held is what the "does it work" part answers.
+- **Depth means resolving a tension, not adding facts.** More methods, more precision and more corroboration are detail, not depth. When the paper reaches its result in several ways, pick the clearest for the explanation and give the others one sentence ("two other methods land in the same place"). Never a segment each.
+- A missing or rushed **result** is acceptable. A core idea that is not explained is not.
 - Explain why the mechanism works, not only what it finds: which quantities trade off against each other, and why the old answer was wrong.
 - Include the practical "so what": what changes for someone who builds, buys or uses such systems, as the paper states it (cost, speed, what to do differently).
 - Each argument, caveat or limitation appears in one place only. Side results that do not serve the story get one sentence inside another segment, not a segment of their own.
 
 How to handle numbers:
-- A listener cannot scroll back. Use at most about three numbers per segment, the ones that tell the story, and say in the goal what each one shows. Round them in the key points where exactness does not matter ("about four times as many tokens"); keep the exact value in the fact.
+- A listener cannot scroll back. List in `spoken_numbers` the numbers that are actually said in the segment, at most three, written as they are spoken. Everything else stays in the key points for reference and in the show notes. Round where exactness does not matter ("about four times as many tokens"); keep the exact value in the fact.
+- **A number earns its place only if it licenses a conclusion the sentence without it would not.** "Sixty-seven point six against sixty" does not: "it won clearly" says the same thing. "Fifty-one of fifty-seven tasks" does, because that is breadth and no adjective gives it. "Forecasters expected this only by mid-2023" does, because it turns a score into eighteen months of progress. A scoreboard of benchmark results belongs in the show notes, never in the episode.
 - Leave out architecture, tokenizer and hyperparameter details unless the story depends on them.
 - When a percentage changes into another percentage, the difference is in percentage points.
 
 Segments:
 - At most {{ max_segments }} segments in total. Every segment outside the cold open has at least {{ min_segment_words }} words. Each segment carries one clear step of the story; its title works as a chapter in a podcast app.
-- Each segment has one leading host who carries about sixty percent of the talk; the other asks, challenges and adds. Both hosts explain and both question. Spread the leads so that neither host dominates the episode, and alternate where it helps.
+- Each segment has one leading host. **Leading means guiding the conversation towards the segment's aim, not speaking the most words**: if the lead steers at a few points and the narrative is better for it, that is right. Both hosts explain and both question. Spread the leads so that neither host dominates the episode over all.
+- **Every segment ends on the line that earns the next one.** Not on its own opening question, not on a verdict that should have opened it, not on a footnote after the real ending. Say in the goal what the last beat hands to the next segment.
+- **A segment that reports - "does it work", "so what" - opens with its verdict** and then works out the nuances and the exceptions. A segment that **explains** must not: a derivation needs the listener holding a question, so the conclusion is earned rather than announced.
 - Key points: what must be said in the segment, each with the fact IDs from the brief that support it. Use only fact IDs that exist in the brief.
 - Word budgets: about one hundred fifty words per minute. Follow the budgets per part given below; the total must stay within the stated range.
 - Source refs: the sections, tables or figures of the paper each segment draws on, so the writer can find them.

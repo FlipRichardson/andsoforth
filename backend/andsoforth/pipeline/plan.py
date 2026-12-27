@@ -55,6 +55,8 @@ MIN_SEGMENT_WORDS = 150      # about a minute; shorter segments make choppy chap
 ONE_THING_WORDS = 25   # the key message has to be repeatable by ear after hearing it once
 DASH = re.compile(r"[\u2014\u2013]")  # em and en dash: spoken text never has them (SPEC 5)
 EXTRA_SEGMENTS = 3           # at most len(arc) + 3 segments: room to split the key idea, not to slice everything
+MAX_SPOKEN_NUMBERS = 3       # numbers the listener actually hears in one segment (owner's review 2026-12-27)
+LAYERS = ("build", "stress", "land")  # the key idea in three layers (SPEC 4, owner's review 2026-12-27)
 NO_MEMORY_YET = "callback to an earlier episode"  # needs the show memory (milestone 5)
 
 
@@ -73,6 +75,20 @@ class Segment(BaseModel):
     word_budget: int = Field(gt=0)
     source_refs: list[str] = Field(description="Sections, tables or figures of the paper this segment draws on")
     moments: list[Moment]
+    layer: Literal["build", "stress", "land"] | None = Field(
+        default=None,
+        description="Only for key_idea segments, and required there: which of the three layers this is. "
+                    "In order: build, then stress, then land. Null for every other part",
+    )
+    spoken_numbers: list[str] = Field(
+        default_factory=list,
+        description="The numbers the listener actually hears in this segment, at most three, written as they "
+                    "are said ('fifty-one of fifty-seven tasks'). A number belongs here only if it licenses a "
+                    "conclusion the sentence without it would not: 'sixty-seven point six against sixty' does "
+                    "not, because 'it won clearly' says the same thing, while 'fifty-one of fifty-seven tasks' "
+                    "does, because that is breadth. Every other number stays in the show notes. Key points may "
+                    "cite any figure; this field is what is spoken",
+    )
 
 
 class Plan(BaseModel):
@@ -126,6 +142,33 @@ class Plan(BaseModel):
                 errors.append(f"cold_open_type must be one of {ctx['cold_open_types']}")
         elif self.cold_open_type is not None:
             errors.append("cold_open_type must be null: this episode has no cold open")
+
+        # the key idea in three layers, and the numbers the listener hears (owner's review 2026-12-27)
+        key_idea = [seg for seg in segs if seg.part == "key_idea"]
+        for seg in segs:
+            if (seg.part == "key_idea") != (seg.layer is not None):
+                errors.append(f"{seg.id}: layer is for key_idea segments and required there"
+                              f" (this one is {seg.part!r} with layer {seg.layer!r})")
+            if len(seg.spoken_numbers) > MAX_SPOKEN_NUMBERS:
+                errors.append(f"{seg.id}: {len(seg.spoken_numbers)} spoken_numbers, at most "
+                              f"{MAX_SPOKEN_NUMBERS}. Keep the ones that license a conclusion on their own; "
+                              f"the rest go in the show notes")
+        layers = [seg.layer for seg in key_idea]
+        if key_idea and all(layers):   # with a missing layer the error above already says so
+            if layers[0] != "build":
+                errors.append("the first key_idea segment must be the 'build' layer: the mechanism is derived "
+                              "before it is stressed or applied")
+            if layers != sorted(layers, key=LAYERS.index):
+                errors.append(f"key_idea layers must run in the order {list(LAYERS)}, not {layers}")
+            if len(set(layers)) != len(layers):
+                errors.append(f"one segment per layer: {layers}")
+            build = next(seg for seg in key_idea if seg.layer == "build")
+            bigger = [seg.id for seg in segs if seg.word_budget > build.word_budget]
+            if bigger:
+                errors.append(f"the build segment {build.id} has {build.word_budget} words, but "
+                              f"{', '.join(bigger)} {'has' if len(bigger) == 1 else 'have'} more. The core "
+                              f"explanation carries the largest budget in the episode: a rushed result is "
+                              f"acceptable, a core idea that is not explained is not")
 
         # the one thing to remember: one sentence the listener can repeat (plan 2.1 run 2026-12-27
         # produced 38 words in three clauses joined by an em dash)

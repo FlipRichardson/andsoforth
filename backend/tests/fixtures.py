@@ -36,11 +36,13 @@ def brief_dict() -> dict:
 
 def plan_dict() -> dict:
     """A plan that passes all hard rules for the standard profile (cold open, playful)."""
-    def seg(i, part, lead, words, moments, facts=("F1",)):
+    def seg(i, part, lead, words, moments, facts=("F1",), layer=None):
         return {
             "id": f"S{i}", "part": part, "title": f"Part {i}", "goal": f"Goal {i}", "lead": lead,
             "key_points": [{"text": f"Point {i}", "fact_ids": list(facts)}], "word_budget": words,
             "source_refs": ["Section 3"], "moments": [{"kind": k, "description": f"{k} here"} for k in moments],
+            "layer": layer or ("build" if part == "key_idea" else None),
+            "spoken_numbers": ["about one half"] if part == "key_idea" else [],
         }
     return {
         "episode_title": "Smaller Model, More Data",

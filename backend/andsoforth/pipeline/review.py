@@ -122,10 +122,14 @@ def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list
             found.append(f"{fid} is used in {len(segs)} segments between cold open and wrap-up "
                          f"({', '.join(segs)}): is it said more than once?")
     for seg in plan.segments:
+        # Key points may cite any figure, and spoken_numbers (plan 2.3) says which are said out loud.
+        # Both are worth seeing: a key point stuffed with figures is where they spill into the script.
         numbers = {m.group().replace(" ", "") for kp in seg.key_points for m in NUMBER.finditer(kp.text)}
         if len(numbers) > MAX_NUMBERS:
+            spoken = (f" The plan speaks only: {'; '.join(seg.spoken_numbers)}."
+                      if seg.spoken_numbers else " The plan names none as spoken.")
             found.append(f"{seg.id} has {len(numbers)} numbers in its key points ({', '.join(sorted(numbers))}); "
-                         f"by ear, about three per segment is the limit.")
+                         f"by ear, about three per segment is the limit.{spoken}")
     for seg in plan.segments:
         if seg.part not in ("cold_open", "wrap_up") and not seg.moments:
             found.append(f"{seg.id} ({seg.word_budget} words) has no planned moment: is it a dry stretch?")
@@ -423,16 +427,20 @@ def _plan(ws: Workspace, facts: dict[str, Fact]) -> list[str]:
            f"**Cold open:** {p.cold_open_type or 'none'}. **Sign-off:** {p.signoff_by.title()}. "
            f"**Length:** {total} words, about {total / 150:.1f} minutes (target {p.target_words}).", "",
            f"**Disagreement:** {p.disagreement}", "",
-           "| # | Part | Title | Lead | Words | Moments |", "|---|---|---|---|---|---|"]
+           "| # | Part | Layer | Title | Lead | Words | Moments |", "|---|---|---|---|---|---|---|"]
     for s in p.segments:
         moments = ", ".join(m.kind for m in s.moments) or "-"
-        out.append(f"| {s.id} | {s.part} | {s.title} | {s.lead.title()} | {s.word_budget} | {moments} |")
+        out.append(f"| {s.id} | {s.part} | {s.layer or '-'} | {s.title} | {s.lead.title()} | "
+                   f"{s.word_budget} | {moments} |")
     out += ["", "| Part | Profile share | Plan |", "|---|---|---|"]
     out += [f"| {part} | {planned} | {actual} |" for part, planned, actual in part_words(ws, p)]
     out.append("")
     for s in p.segments:
-        out += [f"### {s.id} {s.title} ({s.part}, {s.lead.title()}, {s.word_budget} words)", "",
+        layer = f", {s.layer}" if s.layer else ""
+        out += [f"### {s.id} {s.title} ({s.part}{layer}, {s.lead.title()}, {s.word_budget} words)", "",
                 f"*Goal:* {s.goal}", ""]
+        if s.spoken_numbers:
+            out += [f"*Numbers the listener hears:* {'; '.join(s.spoken_numbers)}", ""]
         for kp in s.key_points:
             out.append(f"- {kp.text}{_facts(kp.fact_ids)}")
             for fid in kp.fact_ids:

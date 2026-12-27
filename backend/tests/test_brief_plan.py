@@ -82,11 +82,18 @@ def test_plan_hard_rules(change, message):
         _validate(p)
 
 
-def _split_key_idea(n):
-    """plan_dict with the key idea (S3, 790 words) cut into n segments of equal length."""
+def _split_key_idea(n, layers=("build", "stress", "land")):
+    """plan_dict with the key idea (S3, 790 words) cut into n segments; the build layer keeps
+    the largest budget, since the core explanation carries the biggest budget in the episode."""
     p = deep(plan_dict())
     key = p["segments"][2]
-    pieces = [{**deep(key), "word_budget": key["word_budget"] // n, "moments": []} for _ in range(n)]
+    rest = 165                                     # above the 150-word floor
+    build = key["word_budget"] - (n - 1) * rest    # and still the largest segment in the episode
+    pieces = []
+    for i in range(n):
+        piece = {**deep(key), "word_budget": build if i == 0 else rest, "moments": [],
+                 "layer": layers[i] if i < len(layers) else layers[-1]}
+        pieces.append(piece)
     pieces[0]["moments"] = key["moments"]
     p["segments"][2:3] = pieces
     for i, s in enumerate(p["segments"], 1):
@@ -94,10 +101,61 @@ def _split_key_idea(n):
     return p
 
 
+def _split_part(part_index, n):
+    """Cut any segment into n pieces of equal length, keeping its moments on the first."""
+    p = deep(plan_dict())
+    target = p["segments"][part_index]
+    pieces = [{**deep(target), "word_budget": target["word_budget"] // n, "moments": []} for _ in range(n)]
+    pieces[0]["moments"] = target["moments"]
+    p["segments"][part_index:part_index + 1] = pieces
+    for i, s in enumerate(p["segments"], 1):
+        s["id"] = f"S{i}"
+    return p
+
+
 def test_segment_count_limit():
-    assert len(_validate(_split_key_idea(4)).segments) == 9  # six arc parts + three
+    # the key idea may be split three ways (build, stress, land); so_what carries the rest
+    assert len(_validate(_split_key_idea(3)).segments) == 8
     with pytest.raises(ValidationError, match="10 segments are too many: at most 9"):
-        _validate(_split_key_idea(5))
+        _validate(_split_part(4, 5))      # S5, so_what, into five
+
+
+@pytest.mark.parametrize("layers,message", [
+    (("stress", "build", "land"), "first key_idea segment must be the 'build' layer"),
+    (("build", "land", "stress"), r"must run in the order \['build', 'stress', 'land'\]"),
+    (("build", "build", "stress"), "one segment per layer"),
+])
+def test_key_idea_layers(layers, message):
+    """The key idea runs build, then stress, then land (SPEC 4, owner's review 2026-12-27)."""
+    with pytest.raises(ValidationError, match=message):
+        _validate(_split_key_idea(3, layers))
+
+
+def test_layer_only_on_key_idea_segments():
+    p = deep(plan_dict())
+    p["segments"][1]["layer"] = "build"            # S2 is the problem part
+    with pytest.raises(ValidationError, match="layer is for key_idea segments and required there"):
+        _validate(p)
+    p = deep(plan_dict())
+    p["segments"][2]["layer"] = None               # S3 is key_idea
+    with pytest.raises(ValidationError, match="layer is for key_idea segments and required there"):
+        _validate(p)
+
+
+def test_build_carries_the_largest_budget():
+    """A rushed result is acceptable; a core idea that is not explained is not."""
+    p = deep(plan_dict())
+    p["segments"][2]["word_budget"] = 300          # key idea
+    p["segments"][4]["word_budget"] = 870          # so_what takes the room
+    with pytest.raises(ValidationError, match="S3 has 300 words, but S2, S4, S5 have more"):
+        _validate(p)
+
+
+def test_spoken_numbers_are_capped():
+    p = deep(plan_dict())
+    p["segments"][2]["spoken_numbers"] = ["one", "two", "three", "four"]
+    with pytest.raises(ValidationError, match="4 spoken_numbers, at most 3"):
+        _validate(p)
 
 
 def test_banter_off_forbids_light_moments():
