@@ -2,9 +2,23 @@
 
 Findings from real calls. Newest first.
 
-## 2026-12-27: Chinchilla rebuilt on Linux, steps 0 to 5 (run in progress)
+## 2026-12-27: Chinchilla rebuilt on Linux, steps 0 to 5
 
 First run on the owner's Linux laptop, and the first run of **editor 1.1**. The Windows machine kept the earlier episode, so this is a fresh `20261227-chinchilla-12ce`, not a resume. Prompts: metadata 1, brief 2.1, plan 2.1, dialogue 2, editor 1.1, factcheck 2.
+
+**Run:** 22 calls, 880,240 tokens in (563,200 cached), 312,289 out (275,335 reasoning), 36 minutes of call time, plus 36 OCR pages (about $0.14). Finished through step 5 as `finished`. Per step, from the new `status` report:
+
+| Step | Calls | In (cached) | Out (reasoning) | Time |
+|---|---|---|---|---|
+| metadata | 1 | 2,529 (0) | 1,985 (1,754) | 13 s |
+| brief | 1 | 32,100 (0) | 10,522 (3,239) | 76 s |
+| plan | 1 | 11,056 (0) | 18,446 (13,942) | 3 min |
+| dialogue | 9 | 357,017 (271,872) | 87,617 (82,183) | 10 min |
+| editor notes | 1 | 43,778 (0) | 19,439 (15,260) | 154 s |
+| rewrite | 8 | 396,201 (291,328) | 107,468 (102,073) | 12 min |
+| fact check | 1 | 37,559 (0) | 66,812 (56,884) | 8 min |
+
+**Two cost facts.** Reasoning is **88 % of all output tokens** (275,335 of 312,289), which settles the open point: it is the cost driver, and the plan step is the worst offender (13,942 of 18,446). The **cache worked far better than on Windows**: 76 % of the dialogue input and 74 % of the rewrite input were cached, where the 2026-12-14 run got no hits on the notes call and the first two rewrites. The warm-up still costs: every step that makes a single call (metadata, brief, plan, notes, fact check) got **zero** cache hits, so the shared prefix is only paid off by steps that loop over segments.
 
 **Step 0 and 1.** OCR of the 36-page PDF and the metadata call behaved exactly as on Windows. Brief 2.1: **40 facts, 8 key results** (the 2026-12-14 run gave 40 and 9), in 76 s.
 
@@ -20,6 +34,48 @@ First run on the owner's Linux laptop, and the first run of **editor 1.1**. The 
 
 **New finding: the one thing to remember is not one sentence.** Plan 2.1 produced 38 words in three clauses joined by an em dash: *"When you get more training compute, grow the model and the training data at the same rate — today's biggest models are under-trained, and a smaller model trained on much more data with the same budget performs better."* The prompt asks for "the key message in one sentence, in the hosts' own words", and `review.md` asks the owner whether a listener could repeat it; this one cannot be repeated, and it bundles three claims, so "say it in its four planned places only" cannot be checked against it meaningfully either. It also contains an **em dash**, which the script checks ban — the dialogue step has to rephrase it rather than quote it. The field needs a word cap and the same no-dash rule as the script, both checkable in code.
 
+
+**Step 3, dialogue 2: the length shortfall is much smaller.** 2,039 words for a plan of 2,251 (**91 %**, against 82 % on 2026-12-14), every segment inside the 70 to 130 % window, no length retry. The likely reason is the nine smaller segments: a 225-word budget is easier to fill than a 790-word one. Per-segment: S1 70/68, S2 256/338, S3 276/260, S4 242/264, S5 271/264, S6 209/225, S7 223/225, S8 274/382, S9 218/225.
+
+**Step 4, editor 1.1 (first real run): it hits length and it keeps.** 2,225 words for 2,251 (**99 %**), every segment inside 90 to 115 %, **no length retry at all** (v1 needed one on S5). For the first time a segment was **kept as drafted**: S1, the cold open, at 70 words for a 68-word budget. Eight of nine were rewritten. The editor both adds and cuts: S2 256 to 317, S8 274 to 369, but S3 276 to 236. So the `keep` path and the tighter length range both work on real data.
+
+**Step 5, fact check 2: 92 claims in 87 turns, 7 findings** (4 wrong, 2 imprecise, 1 unsupported), against 5 findings on 2026-12-14. Three of them are the same mini example, and they are the story of this run (below). The other four are good catches:
+- **S5.5 (unsupported), an invented cause again.** "The authors picked the top of the predicted range *to be conservative*" — Section 4 page 9 gives "dataset and computational efficiency considerations". The editor invented a reason for a choice, exactly as it invented "because each one matches the learning-rate cycle" on 2026-12-14. **This is now a pattern, not an accident: the editor supplies missing *why* by making one up.** The editor prompt forbids claims the paper does not make; it needs a rule aimed specifically at causes and motives.
+- **S6.1 (imprecise), "changed only the split".** Section 4.1 lists AdamW instead of Adam, a different tokenizer and a different MassiveText mixture. The same "one cause presented as the only one" shape.
+- **S6.7 (wrong), abstract against table.** Gopher's closed-book Natural Questions score given as 21 %, which is the prose figure on page 13; Table 9 says 24.5 %. An explicit target of factcheck 2, caught.
+- **S8.11 (imprecise), "statistically indistinguishable"** for toxicity, where the paper reports only means and percentiles and calls the difference negligible, with no test.
+
+### The mini example: the fact check was right and the correction made it worse
+
+This is the most important finding of the run, and it is new.
+
+The plan asked for a toy example with round numbers: *"suppose loss = 1 + 100/sqrt(N) + 100/sqrt(D) and compute is fixed at 6ND = 6,000,000. Balanced N = D = 1000 gives about 7.3; N = 4000, D = 250 gives about 8.9."* Checkable by ear, and it compares like with like, which was the fix the 2026-12-15 run asked for.
+
+**The editor dropped the premise.** The script says only "Let me check that with toy arithmetic. Fix the compute bill so size times tokens equals one million" (S4.9) and then states the results: a loss near seven, about nine, near one hundred. The toy loss function itself is never spoken, so the numbers stand with no stated basis.
+
+**The fact check therefore read them as claims about the paper**, evaluated them against the real fitted loss (Appendix D.2, Eq. 10: L = 1.69 + 406.4/N^0.34 + 410.7/D^0.28) and corrected all three turns:
+
+| Turn | Before | After |
+|---|---|---|
+| S4.11 | a loss near seven | a loss near one hundred |
+| S4.13 | about nine | about one hundred thirteen |
+| S4.15 | near one hundred | near four hundred sixteen |
+
+Each correction is arithmetically right and each one is useless to a listener. The script now claims a thousand-parameter model on a thousand tokens has a loss near one hundred: true of the paper's fitted curve far outside the range it was fitted on, and meaningless as a "round numbers you can check by ear" moment. The ordering still holds (balanced beats unbalanced), so the point survives, but the numbers no longer teach anything and nobody can check them by ear.
+
+**The lesson is not that the fact check misbehaved** — given a bare number with no premise, flagging it is correct, and the audit's arithmetic is sound. Two changes follow:
+1. **The script must state the premise of a toy example out loud** ("say we had a toy loss of one plus a hundred over the square root of each"). The plan already contains the formula; the editor compressed it away. A rule for the editor: a worked example keeps its premise in the script, or it is not a worked example.
+2. **The fact check needs a verdict for "a toy example whose premise is missing"** that says *state the premise*, instead of substituting the paper's numbers into a toy frame. Its correction can only rewrite one turn, so it cannot add a premise two turns earlier, and it chose the only move available to it.
+
+This is the third run in a row where the mini example is the weakest moment in the episode (v1: beat a straw man; v2: ignored the all-data option; now: premise dropped, then "corrected" into nonsense). It is also the second time a fact-check correction has damaged a planned moment, which is the failure mode the 1.11 questions were built to surface, and they do: the question for the mini example names S4.11, S4.13 and S4.15 as rewritten by the fact check.
+
+### Remaining code checks on the final script
+
+`repeated_fact` **8**, `numbers` **7 segments over the limit** (S4 has 16 numbers in 272 words, S6 12 in 230), `turn_length` 3, `numbers_per_turn` 1, `talk_share` 2 (S2 and S6: Theo leads but speaks 46 % and 44 %).
+
+The number density did **not** improve through the editor, which answers the open design point's condition ("if the editor cannot thin them out"): **it cannot**. The plan put 13 numbers in S2's key points and 12 in S6's, and the script carries 9 and 12. The next step is the separate plan field for the numbers the listener hears, checked in code.
+
+The `repeated_fact` count went up (8, was 12 before the editor on the last run but on a 7-segment script). Note that two of the eight are an artefact worth fixing: F19 and F18 are listed as repeated because the mini example's turns (S4.11 to S4.18) all carry them, which is one moment, not a repetition across segments.
 
 ## 2026-12-15: fact check v2 on the edited Chinchilla script (step 5 only)
 

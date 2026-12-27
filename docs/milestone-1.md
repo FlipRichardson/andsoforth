@@ -6,24 +6,23 @@ Plan approved by the owner on 2026-12-13. One commit per step; never push withou
 
 ## Next session: start here
 
-State at the end of session 2026-12-26/27 (all committed through `22575ad`, in sync with `origin/main`; 138 tests pass on Linux).
+State at the end of the night of 2026-12-26/27 (all committed, in sync with `origin/main` plus tonight's commits; 146 tests pass; nothing pushed).
 
-**The machine changed.** The owner now works on his Linux Mint laptop; the Windows machine is out of the picture. Setup here is done and verified: `.venv/bin/python` (3.12.3) with all dependencies, Docker Engine and compose from apt, `andsoforth-db-1` at migration `0002`, `MISTRAL_API_KEY` in `.env`, and `data/inbox/ml/` with `chinchilla.pdf` (36 pages), `batchnorm.pdf` (11 pages) and the owner's solar-cell paper. `doctor` is green and the test suite passes.
+**The machine changed.** The owner now works on his Linux Mint laptop, set up and verified this session: `.venv/bin/python` (3.12.3), Docker Engine and compose from apt, `andsoforth-db-1` at migration `0002`, `MISTRAL_API_KEY` in `.env`, all three PDFs in `data/inbox/ml/`. The Windows machine kept the first Chinchilla episode and its database rows; `data/` is not in Git, so it is gone from here by the owner's decision to rebuild rather than copy.
 
-**No episodes exist on this machine.** `data/` is not in Git, so the first Chinchilla episode (`20261213-chinchilla-6d62`, its `review.md` and the `compare_*` folders) stayed on Windows. The owner decided on 2026-12-26 to **rebuild steps 0 to 5 here** rather than copy the folder and the database rows across. The script he rates will therefore be a fresh run, not the one described in `docs/llm-notes.md`; with dialogue at temperature 0.7 to 0.8 it will differ.
+**Waiting for the owner, and nothing else is blocked on anything else:**
 
-**Decided on 2026-12-26:** the config proposals are approved (`config/README.md`) and the editor v1.1 run has the owner's OK.
+**Read and rate `data/episodes/20261227-chinchilla-12ce/review.md`.** A complete script through step 5, 2,224 words, about 14.8 minutes. The "Questions on the script" section (new, 1.11) quotes the exact places to look at. The owner's notes on tone, hosts and depth go into the editor prompt before any further tuning.
 
-**Next, in this order:**
-1. **Run Chinchilla through step 5** (approved by the owner on 2026-12-26, pending only a reboot for the new kernel):
-   `.venv/bin/python -u -m andsoforth run data/inbox/ml/chinchilla.pdf --channel ml --profile standard --to-step 5`
-   Redirect to a log. Expected: OCR 36 pages (about $0.14), about 19 calls, roughly 780,000 tokens in (about half cached) and 270,000 out, about 50 minutes. Prompts: brief 2.1, plan 2.1, dialogue 2, **editor 1.1 (first real run)**, factcheck 2. Report the actual tokens afterwards and write the findings into `docs/llm-notes.md`.
-2. **The owner reads and rates** `data/episodes/<id>/review.md`. His notes on tone, hosts and depth go into the editor prompt before any further tuning.
-3. **Then 1.11 and 1.12:** reading questions for the script in `review.md`; runs on BatchNorm and the owner's paper (both PDFs are in the inbox).
+**Read the mini example first (S4.9 to S4.16).** The fact check rewrote three of its turns and the moment is now broken: the plan's toy arithmetic lost its premise in the editor, so the fact check read the bare numbers as claims about the paper and replaced "a loss near seven" with "near one hundred", which is arithmetically right and useless by ear. Full account in `docs/llm-notes.md`. The fix needs the owner's view on how much invention a toy example may contain.
 
-**What to watch in the editor v1.1 output** (the v1 problems it was written against): does "the one thing to remember" appear only in its four planned places, does the worked example hold against every option (start near the optimum, not one token per parameter), is the analogy's break still there after the fact check, are S2/S3/S6 free of question runs (code check `question_run`), and are there new overclaims such as "at every budget"?
+**Then, in this order:**
+1. **The editor invents causes.** Second run in a row (`to be conservative` in S5.5; `because each one matches the learning-rate cycle` on 2026-12-14). A rule in `editor.md` aimed at causes and motives, not just claims.
+2. **The worked example must keep its premise in the script** (editor rule), and the fact check needs a verdict for "toy example, premise missing" that asks for the premise instead of substituting the paper's numbers.
+3. **Numbers by ear: build the plan field.** The open design point's condition is now answered: the editor **cannot** thin the numbers out (S4 has 16 in 272 words after the editor). Give the plan a separate field for the numbers the listener hears and check it in code; the prose rule has failed four runs running.
+4. **1.12: the other two papers.** `batchnorm.pdf` (11 pages) and the owner's solar-cell paper are in `data/inbox/ml/`. About 22 calls and 880,000 input tokens each, plus OCR.
 
-**Known weak spots to watch:** the plan still ignores "about three numbers per segment" (S5 had 20 in its key points); the dialogue step writes short (82 %), which the editor now makes up; humour is thin for banter `playful`; the fact check's corrections can damage a planned moment (they patch one turn), so moments must be right in the editor.
+**Already fixed tonight, no action needed:** plan 2.2 caps the one thing to remember at 25 words with no dashes (2.1 produced 38 words in three clauses, which also made the "said in its four planned places" question unmeasurable); `status <id>` now reports OCR pages and tokens per step, so the session report no longer has to be assembled by hand.
 
 The owner judges content. Before each paid run: ask, state the expected cost, and report the actual tokens afterwards.
 
@@ -43,7 +42,7 @@ The owner judges content. Before each paid run: ask, state the expected cost, an
 | 1.9 | Code checks (SPEC 5), plus em dashes | done (`678b85c`, `48bb7ce`, `4bb35b7`): `pipeline/checks.py`, shown in `review.md`; thresholds to be tuned on real scripts |
 | 1.10 | Steps 4 and 5: editor (notes, then rewrite per segment), fact check with corrections; repeated-fact checks | done (`11af0f2`); on Chinchilla 2026-12-14: editor good, fact check v1 missed three known errors |
 | 1.11 | `review.md` per episode with listening/reading questions | done (`ff6f68c`): brief, plan, script, fact-check report, editor's notes and draft, plus "Questions on the script" quoting the one thing's restatements, the cold open, the greeting, each host's longest turn and the sign-off |
-| 1.12 | Real runs: Chinchilla, BatchNorm, third paper; report tokens and OCR pages | open (Chinchilla through step 3 once) |
+| 1.12 | Real runs: Chinchilla, BatchNorm, third paper; report tokens and OCR pages | Chinchilla done twice through step 5 (2026-12-14 on Windows, 2026-12-27 on Linux); `status <id>` reports tokens per step and OCR pages (`59ba511`); BatchNorm and the solar-cell paper open |
 
 ## Prompt versions
 
@@ -53,15 +52,16 @@ The owner judges content. Before each paid run: ask, state the expected cost, an
 | `brief.md` | 2.1 | v1, v2 and 2.1 on Chinchilla |
 | `plan.md` | 2.2 | v1, v2 and 2.1 on Chinchilla; 2.2 (one thing: 25 words, no dashes) not yet |
 | `dialogue.md` | 2 | v1 and v2 on Chinchilla |
-| `editor.md` | 1.1 | v1 on Chinchilla; 1.1 not yet |
-| `factcheck.md` | 2 | v1 on Chinchilla (missed known errors); v2 on Chinchilla (5 valid findings) |
+| `editor.md` | 1.1 | v1 and 1.1 on Chinchilla (1.1 on 2026-12-27: 99 % of length, no retry, first `keep`) |
+| `factcheck.md` | 2 | v1 on Chinchilla (missed known errors); v2 twice (5 findings on 2026-12-14, 7 on 2026-12-27) |
 
 Each prompt's header lists what changed and why; the evidence is in `docs/llm-notes.md`.
 
 ## Episodes
 
-- `20261213-chinchilla-6d62` (`data/inbox/ml/chinchilla.pdf`): status `finished` (through step 5). Files: brief 2.1, plan 2.1, dialogue v2 (`03_dialogue.json`, segments in `03_segments/`), editor notes and rewrite (`04_notes.json`, `04_segments/`, `04_edited.json`), fact check (`05_factcheck.json`, `05_script.json`), `review.md` with script checks, plan checks, questions, script, plan and brief. Earlier versions in the episode folder: `compare_v1/` (brief and plan v1), `compare_v2/` (brief v2, plan v2, dialogue v1 and their `review.md`).
-- Not created yet: BatchNorm (`data/inbox/ml/batchnorm.pdf`) and the owner's paper (`data/inbox/ml/Solar RRL - 2022 - Kunze - Contactless Inline IV Measurement of Solar Cells Using an Empirical Model-1.pdf`, 10 pages, two columns, no appendix, channel `ml`: the core is a CNN). Create with `.venv/bin/python -m andsoforth run <pdf> --to-step 2` (or further).
+- `20261227-chinchilla-12ce` (Linux, 2026-12-27): status `finished` through step 5. **The current script, and the one waiting to be rated.** Plan 2.1 (nine segments), dialogue 2, editor 1.1, fact check 2 with 7 findings applied. 2,224 words, about 14.8 minutes.
+- `20261213-chinchilla-6d62` (Windows, 2026-12-13 to 15): finished through step 5, with `compare_v1/`, `compare_v2/` and `compare_fc_v1/`. **Only on the Windows machine**; its findings live in `docs/llm-notes.md`.
+- Not created yet: BatchNorm (`data/inbox/ml/batchnorm.pdf`, 11 pages) and the owner's paper (`data/inbox/ml/Solar RRL - 2022 - Kunze - Contactless Inline IV Measurement of Solar Cells Using an Empirical Model.pdf`, 10 pages, two columns, no appendix, channel `ml`: the core is a CNN). Create with `.venv/bin/python -u -m andsoforth run <pdf>`.
 
 ## 1.10 as built (owner's decision 2026-12-14)
 
@@ -88,11 +88,14 @@ After the dialogue v2 run the plan was a list of edits; on the owner's request f
 
 ## Open design points
 
-- **Numbers by ear:** the plan prompt's "about three numbers per segment" is still ignored in plan 2.1 (S5: 20 numbers in its key points, S6: 11). Dialogue v2 no longer piles them into single turns (3 findings, was 22), but S5 still has 21 numbers in 387 words, asked for one by one. If the editor cannot thin them out, give the plan a separate field for the numbers the listener hears.
-- **Length shortfall:** dialogue v2 writes 72 to 96 % of each segment's budget (82 % overall), all above the 70 % retry threshold. See "Proposed plan for 1.10".
-- **Reasoning tokens are the cost driver:** 81,249 of 87,190 output tokens of the dialogue run. Check whether Mistral offers a way to limit reasoning for Large, or whether a non-reasoning model is good enough for some steps.
-- **Several sources per episode:** every brief numbers its facts F1, F2, ..., so IDs collide across sources. Needs source-prefixed IDs (for example `S2F14`) before an episode with two papers is planned. Milestone 1 uses one paper per episode.
-- **Check thresholds** (`pipeline/checks.py`: talk share, numbers per turn and per hundred words) are first guesses; tune them on real scripts.
+- **Numbers by ear: now decided by evidence, needs building.** The prose rule "about three numbers per segment" has been ignored in every plan run (2026-12-14: S5 had 20; 2026-12-27: S2 has 13, S6 has 12), and the editor does **not** thin them out either (S4: 16 numbers in 272 words after the rewrite). The condition in the old wording ("if the editor cannot thin them out") is answered. Give the plan a separate field for the numbers the listener hears and check it in code.
+- **The editor invents causes.** Two runs, two invented reasons ("because each one matches the learning-rate cycle", "to be conservative"). It fills a missing *why* by making one up. Needs its own rule in `editor.md`.
+- **A worked example loses its premise.** The plan's toy loss function was compressed away by the editor, so the fact check read the numbers as claims about the paper and "corrected" them into nonsense (2026-12-27). Two fixes: the editor keeps a premise in the script, and the fact check gets a verdict for "premise missing" that asks for it instead of substituting the paper's numbers.
+- **`repeated_fact` counts one moment as a repetition.** The mini example's turns all carry the same fact IDs, which the check reports as a repetition across segments. Exclude consecutive turns of one moment, or count segments rather than turn groups.
+- **Reasoning tokens are the cost driver, confirmed:** 88 % of all output tokens (275,335 of 312,289), worst in the plan step. Whether reasoning can be limited for the simple calls (metadata) is still open.
+- **Cache warm-up:** steps that make a single call (metadata, brief, plan, editor notes, fact check) get zero cache hits; only the segment loops benefit (76 % on dialogue, 74 % on the rewrites).
+- **Several sources per episode:** fact IDs still collide across sources (needs `S2F14`-style prefixes). Milestone 1 uses one paper per episode.
+- **Check thresholds** (`pipeline/checks.py`): the talk-share margin now has real data against it (S2 and S6: a lead with 46 % and 44 %). Still first guesses; tune when more scripts exist.
 
 ## Spend so far
 
@@ -120,6 +123,17 @@ Session 2026-12-15:
 | What | Amount |
 |---|---|
 | LLM calls | fact check v2: 38,592 in (38,400 cached) / 62,379 out (51,215 reasoning); plus two or three stopped attempts of the same call, not logged (timeout bug) |
+
+Night of 2026-12-26/27 (Linux):
+
+| What | Amount |
+|---|---|
+| LLM calls | 22: 880,240 tokens in (563,200 cached) and 312,289 out (275,335 reasoning), 36 min of call time |
+| of which | metadata 2,529 / 1,985; brief 32,100 / 10,522; plan 11,056 / 18,446; dialogue 9 calls 357,017 / 87,617; editor notes 43,778 / 19,439; rewrite 8 calls 396,201 / 107,468; fact check 37,559 / 66,812 |
+| OCR pages | 36 (Chinchilla, about $0.14) |
+| TTS characters | 0 |
+| Scripts complete (step 5) | 1 (Chinchilla, `20261227-chinchilla-12ce`) |
+| Episodes against the session budget | 1 of 5 |
 
 ## Environment notes
 
