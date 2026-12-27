@@ -176,3 +176,59 @@ worse than S3 and S4, and the defect in S3 is invisible if you already know the
 argument -- which I did, so I supplied it myself while reading and credited the
 script with it. A reader who cannot do that is the only instrument that catches
 this.
+
+## Round 4 (plan 2.6 / dialogue 3.2, still on the 35 % arc)
+
+By the code checks and by my own reading, the best draft so far: the cold open
+hooks without spending the reveal, `spent_prediction` and `self_setup` stay
+silent, the IsoFLOP jargon is gone, the cosine-schedule criticism finally says
+what was held fixed, and the toy runs a *second* budget so it shows the scaling
+rather than only that balance beats the extremes.
+
+Two new false positives it exposed, both mine, both fixed: `numbers_per_turn`
+fired on the example's own arithmetic steps (one step of a worked example is
+allowed five numbers, not two), and "zero point three four and zero point two
+eight" is read by the number regex as a single token, because "and" can join
+parts of one number, so a planned pair was reported as unplanned.
+
+## Round 4's comprehension test: the takeaway sentence was false
+
+I rated this round well. The test reader found two errors in the key-idea
+segment that I had read past, and the first is serious.
+
+**"At the optimum the two error terms balance" is false.** For a loss
+`A/N^a + B/D^b` under `N·D = C`, the optimum satisfies `a·(size error) =
+b·(data error)`, so the two terms come out in the ratio `b:a` and are equal
+only when the exponents are. Checked numerically at the paper's own `a = 0.34,
+b = 0.28`: the ratio is 0.824, which is `b/a`. What is equal at the optimum is
+the gain from the last unit of compute spent on each side. **The episode's one
+memorable sentence was wrong, and wrong in exactly the asymmetric case the next
+segment spends four turns stress-testing.**
+
+**"Now double the budget to forty thousand"** -- the budget had been ten
+thousand. Four times, not double, said at the exact moment the square-root
+scaling claim lands. I had verified that 4x compute to 2x each knob is
+*consistent* and never checked the word attached to it.
+
+Also: the toy uses one half for both exponents, so equal scaling is baked into
+its setup; the payoff is "smaller than Gopher" and the script never says how
+big Gopher is, so the climax compares against a number the listener was never
+given; and the cold open and the prediction ask the same question five turns
+apart, with the same host guessing wrong both times.
+
+**What both comprehension tests have in common, and it is about me.** On round
+3 I credited the script with an argument I supplied myself while reading. On
+round 4 I checked the arithmetic for internal consistency and not against the
+sentence describing it. Both times I rated the draft higher than it deserved,
+and both times the error was of the same kind: I read as someone who already
+knows the paper, which is the one reader the episode is not for. The test
+reader is not a nice-to-have in this loop; it is the only instrument that
+measures the thing the owner asked for.
+
+## A guarantee worth knowing: prompts are read once per run
+
+`prompting._load` is cached per process, so editing a prompt file while a round
+is in flight cannot produce a script with two versions in it -- every call in
+one run uses the file as it was when that prompt was first rendered. I nearly
+recorded the opposite. Since the guarantee is invisible from the output, each
+step now writes its prompt's version into the episode's `prompt_versions.json`.
