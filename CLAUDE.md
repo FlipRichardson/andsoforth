@@ -66,4 +66,5 @@ data/                   local or Docker volume only, never in Git
 ## Git
 
 - Small commits with clear messages, one per plan step. Never commit `data/`, `runs/`, `cache/`, audio files or `.env`.
+- **One exception, decided by the owner on 2026-12-27:** a finished episode's `review.md` is copied to `docs/scripts/<paper>-<date>.md` and committed, because otherwise a script can only be read on the machine that produced it. Text only, never audio, and the copy stays byte-identical to the generated file. See `docs/scripts/README.md`.
 - **Never push without asking the owner first.**

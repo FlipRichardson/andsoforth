@@ -62,9 +62,10 @@ point.
    cut the architecture recitation in S4; it converted it to Q&A recitation
    (S4.28 "Okay, the whole model around that, then." then a 31-word stack
    list, S4.30 "And the decoder?" then a 21-word list). Neither question is a
-   question, and alternating speakers make the passage pass every check we
-   have. Likely needs a code check, because the model satisfies "make it a
-   dialogue" by inserting prompts rather than reasons.
+   question. The `question_run` check **does** catch this -- it fired at S4.30
+   and S5.6 -- so the fix is not a new rule but a consumer for the one we have:
+   the editor never sees the finding and has no rule against the pattern.
+   Worth auditing which findings reach the editor at all.
 3. **Unsupported absolutes.** Three of the fact check's four findings were a
    universal quantifier the paper does not support: "the model never reads in
    order", "in every one of those systems ... never instead of it", "every

@@ -409,9 +409,14 @@ S4.30 THEO: And the decoder?
 S4.31 NORA: Six layers too, adding masked self-attention...
 ```
 
-Neither question is a question. Alternating speakers make the passage pass
-every check we have while it stays a list. **A list split across two speakers
-is still a list** -- that is the gap, and no current rule closes it.
+Neither question is a question. **A list split across two speakers is still a
+list**, and the `question_run` check did catch it -- it fires at exactly
+`S4.30: Theo asks question after question (S4.30 onwards): an interview, not a
+conversation`, and again at S5.6. So the gap is not that nothing detects the
+pattern. The gap is that the detection arrives too late to matter: checks are
+non-blocking by design and feed the *next* run's review, while the step that
+created the pattern, the editor, has no rule against it and never sees the
+finding. The same shape as the turn-length problem below.
 
 ### The regression nobody predicted: the editor chops turns
 
@@ -517,8 +522,9 @@ rewrite 7, factcheck 1.
    claims about the paper need the paper's own hedge. Three of four fact-check
    findings this run. Belongs in `dialogue.md` and in `plan.md`, since the plan
    is where "nine sequential steps" entered.
-3. **A rule that a list split between two speakers is still a list**, aimed at
-   the S4.28-S4.31 pattern. Hardest of the three, and the one most likely to
-   need a code check rather than prose, since the model demonstrably satisfies
-   "make it a dialogue" by inserting prompts rather than reasons.
+3. **Feed `question_run` to the editor.** The check already finds the
+   S4.28-S4.31 pattern (it fired at S4.30 and S5.6); the editor just never
+   sees it and has no rule against producing it. This is cheaper than a new
+   rule: the finding exists, it needs a consumer. Worth checking generally
+   which existing findings reach the editor and which only reach `review.md`.
 4. Fix the two `unplanned_number` bugs and cap `repeated_fact`.
