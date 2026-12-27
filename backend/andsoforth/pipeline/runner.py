@@ -128,17 +128,19 @@ def run_episode(
         if not got:
             raise EpisodeBusyError(f"episode {episode_id!r} is already running")
         try:
-            _run_locked(ws, settings, selected, config, client, engine, from_step, to_step,
-                        max_segments, say)
+            _run_locked(ws, settings, selected, steps, config, client, engine, from_step,
+                        to_step, max_segments, say)
         finally:
             lock_conn.execute(text("SELECT pg_advisory_unlock(hashtext(:id))"), {"id": episode_id})
             lock_conn.commit()
 
 
-def _run_locked(ws, settings, steps, config, client, engine, from_step, to_step,
+def _run_locked(ws, settings, steps, all_steps, config, client, engine, from_step, to_step,
                 max_segments, say) -> None:
+    # Reset across every step, not only the ones this run will reach: a plan
+    # rerun with --to-step 2 must not leave a script written against the old plan.
     if from_step is not None:
-        for path in reset_from(steps, ws, settings, from_step):
+        for path in reset_from(all_steps, ws, settings, from_step):
             say(f"removed {path.relative_to(ws.root)}")
 
     _update(engine, ws.id, status=EpisodeStatus.RUNNING, error=None, finished_at=None)

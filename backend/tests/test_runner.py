@@ -156,3 +156,12 @@ def test_a_partial_step_is_rerun_and_may_not_go_on(episode, committed_db, tmp_pa
     go()                                        # the partial step is not "done"
     assert calls == [3, 3] and (tmp_path / "episodes" / episode / "3.out").read_text() == "whole"
     assert _episode(committed_db, episode).status == "finished"
+
+
+def test_from_step_also_clears_steps_this_run_will_not_reach(episode, committed_db, tmp_path):
+    """A plan rerun that stops early must not leave later outputs from the old plan."""
+    d = Dummy()
+    _run(episode, d, tmp_path, committed_db)
+    root = tmp_path / "episodes" / episode
+    _run(episode, d, tmp_path, committed_db, from_step=2, to_step=2)
+    assert [p.name for p in sorted(root.glob("*.out"))] == ["0.out", "1.out", "2.out"]
