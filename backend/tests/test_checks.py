@@ -180,6 +180,29 @@ def test_unplanned_numbers():
                 if f.rule == "unplanned_number"]
 
 
+def test_numbers_joined_by_and_are_still_two_planned_numbers():
+    """Round 4: the script said "zero point three four and zero point two eight",
+    which the regex reads as one token, and both were planned separately."""
+    s = clean_script()
+    s[1].turns[0].text = ("Hi, this is and so on and so forth. The exponents are zero point three "
+                          "four and zero point two eight, which are close.")
+    spoken = {"S2": ["zero point three four", "zero point two eight"]}
+    assert not [f for f in check_script(s, CONFIG, signoff="nora", spoken=spoken)
+                if f.rule == "unplanned_number"]
+    assert [f.message for f in check_script(s, CONFIG, signoff="nora",
+                                            spoken={"S2": ["zero point three four"]})
+            if f.rule == "unplanned_number"]
+
+
+def test_one_step_of_a_worked_example_may_carry_its_numbers():
+    s = clean_script()
+    s[1].turns[0].text = ("Hi, this is and so on and so forth. One hundred by one hundred, each "
+                          "square root is ten, so the two errors add to twenty.")
+    assert [f.rule for f in check_script(s, CONFIG, signoff="nora") if f.rule == "numbers_per_turn"]
+    assert not [f for f in check_script(s, CONFIG, signoff="nora", worked={"S2"})
+                if f.rule == "numbers_per_turn"]
+
+
 def test_a_worked_example_is_number_dense_on_purpose():
     """Round 3: the toy calculation's own results tripped two number rules."""
     s = clean_script()

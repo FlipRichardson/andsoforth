@@ -20,6 +20,9 @@ EPISODE_SHARE = (0.4, 0.6)
 # Numbers by ear (from the plan review): at most two per turn, and about two
 # per hundred words in a segment.
 MAX_NUMBERS_PER_TURN = 2
+# One step of a worked example needs its own numbers: "one hundred by one hundred,
+# each square root is ten, so the two errors add to twenty" is five and is one step.
+MAX_NUMBERS_PER_WORKED_TURN = 5
 MAX_NUMBERS_PER_100_WORDS = 2.0
 MAX_QUESTION_RUN = 2         # a host's own turns in a segment that are questions, one after another
 MAX_FLOOR_TURNS = 3          # consecutive turns by one host: holding the floor while explaining is fine
@@ -117,7 +120,7 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
         out.append(Finding(rule=rule, where=where, message=message))
 
     all_turns = [(f"{s.id}.{i}", s, t) for s in segments for i, t in enumerate(s.turns, 1)]
-    for where, _seg, t in all_turns:
+    for where, seg, t in all_turns:
         text = t.text
         if t.speaker not in hosts:
             add("speaker", where, f"unknown speaker {t.speaker!r}")
@@ -146,7 +149,8 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
             if rx.search(text):
                 add("banned_phrase", where, f"banned phrase {phrase!r}")
         nums = numbers_in(text)
-        if len(nums) > MAX_NUMBERS_PER_TURN:
+        cap = MAX_NUMBERS_PER_WORKED_TURN if seg.id in (worked or set()) else MAX_NUMBERS_PER_TURN
+        if len(nums) > cap:
             add("numbers_per_turn", where, f"{len(nums)} numbers in one turn ({'; '.join(nums)}): "
                                            f"let each one land")
 
@@ -253,7 +257,8 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
     for s in segments:
         planned = {n.lower() for e in (spoken or {}).get(s.id, []) for n in numbers_in(e)}
         said = {n.lower() for t in s.turns for n in quantities_in(t.text)}
-        extra = sorted(said - planned)
+        extra = sorted(n for n in said - planned
+                       if not all(part in planned for part in n.split(" and ") if part))
         if spoken is not None and extra and s.id not in (worked or set()):
             add("unplanned_number", s.id,
                 f"{len(extra)} spoken as figures but not in the plan's spoken_numbers "
