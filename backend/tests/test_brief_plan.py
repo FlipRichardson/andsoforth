@@ -169,11 +169,21 @@ def test_a_worked_example_may_say_its_own_numbers():
         _validate(p)
 
 
-def test_a_mini_example_needs_its_numbers_listed():
+def test_a_mini_example_whose_numbers_are_unsayable_is_a_finding():
+    """Not a hard rule: matching words to digits is a guess, and a guess must not
+    kill a paid run (round 3 lost three plan attempts to exactly that)."""
+    from andsoforth.pipeline.review import unsayable_examples
     p = deep(plan_dict())
-    p["segments"][2]["spoken_numbers"] = ["about one half"]
-    with pytest.raises(ValidationError, match="carries a mini_example, so the numbers"):
-        _validate(p)
+    for m in p["segments"][2]["moments"]:
+        if m["kind"] == "mini_example":
+            m["description"] = "Say the loss is a hundred over ten, so about ten."
+    p["segments"][2]["spoken_numbers"] = ["zero point three four"]
+    found = unsayable_examples(_validate(p))
+    assert found == [
+        "S3 works an example with hundred, ten, and its spoken_numbers name none of them: "
+        "can the writer say the arithmetic out loud?"]
+    p["segments"][2]["spoken_numbers"] = ["a hundred", "ten", "twenty"]
+    assert unsayable_examples(_validate(p)) == []
 
 
 def test_banter_off_forbids_light_moments():

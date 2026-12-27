@@ -18,7 +18,7 @@ import re
 
 from ..config import get_config
 from .brief import Brief, Fact, load_brief
-from .checks import check_script
+from .checks import check_script, numbers_in
 from .dialogue import Dialogue, load_dialogue
 from .editor import load_notes
 from .factcheck import load_factcheck
@@ -100,6 +100,23 @@ def part_words(ws: Workspace, plan: PlanFile) -> list[tuple[str, int, int]]:
             for part, share in arc.items()]
 
 
+def unsayable_examples(plan: PlanFile) -> list[str]:
+    """Round 2: the plan's toy calculation was in no spoken_numbers, so the writer
+    was not allowed to say any of it and kept only the conclusion. A guess (words
+    against digits), so it is a finding and never blocks the run."""
+    found = []
+    for seg in plan.segments:
+        example = next((m for m in seg.moments if m.kind == "mini_example"), None)
+        if example is None:
+            continue
+        spoken = {n.lower() for e in seg.spoken_numbers for n in numbers_in(e)}
+        in_example = {n.lower() for n in numbers_in(example.description)}
+        if in_example and not (spoken & in_example):
+            found.append(f"{seg.id} works an example with {', '.join(sorted(in_example))}, and its "
+                         f"spoken_numbers name none of them: can the writer say the arithmetic out loud?")
+    return found
+
+
 def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list[str]:
     """Findings worth a look; none of them blocks the run."""
     found = []
@@ -110,6 +127,8 @@ def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list
             used.setdefault(fid, []).append(seg.id)
             if seg.part not in ("cold_open", "wrap_up"):
                 body.setdefault(fid, []).append(seg.id)
+
+    found += unsayable_examples(plan)
 
     for n, b in briefs.items():
         unused = [fid for fid in b.key_result_ids if fid not in used]
@@ -499,4 +518,4 @@ def write_review(ws: Workspace) -> None:
     write_text(ws.review, "\n".join(lines).rstrip() + "\n")
 
 
-__all__ = ["MOMENTS", "part_words", "plan_checks", "write_review"]
+__all__ = ["MOMENTS", "part_words", "plan_checks", "unsayable_examples", "write_review"]

@@ -158,10 +158,6 @@ class Plan(BaseModel):
                 errors.append(f"{seg.id}: {len(seg.spoken_numbers)} spoken_numbers, at most {cap}. "
                               f"Keep the ones that license a conclusion on their own; "
                               f"the rest go in the show notes")
-            if has_example and len(seg.spoken_numbers) <= MAX_SPOKEN_NUMBERS:
-                errors.append(f"{seg.id} carries a mini_example, so the numbers that example works "
-                              f"with belong in spoken_numbers as well: a worked example whose own "
-                              f"arithmetic may not be said out loud cannot be worked")
         layers = [seg.layer for seg in key_idea]
         if key_idea and all(layers):   # with a missing layer the error above already says so
             if layers[0] != "build":
