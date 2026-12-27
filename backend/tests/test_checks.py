@@ -239,3 +239,18 @@ def test_a_habit_needs_someone_to_say_it_to():
     s[1].turns[2].speaker = "theo"
     assert not [f for f in check_script(s, CONFIG, signoff="nora")
                 if f.rule == "self_setup" or "challenges nobody" in f.message]
+
+
+def test_two_stock_phrases_in_a_row():
+    """Round 5 opened its key-idea segment with both hosts' catchphrases, back to back."""
+    s = clean_script()
+    s[1].turns[1].text = "Compared to what? " + FILL
+    s[1].turns[1].speaker = "theo"
+    s[1].turns[2].text = "No, no, but listen. " + FILL
+    s[1].turns[2].speaker = "nora"
+    found = [f for f in check_script(s, CONFIG, signoff="nora") if "two habits talking" in f.message]
+    assert [f.where for f in found] == ["S2.3"]
+    assert found[0].message == ("'Compared to what?' in S2.2 and then 'No, no, but listen.' here: "
+                                "two stock phrases in a row are two habits talking, not two people")
+    s[1].turns[2].text = FILL + "."
+    assert not [f for f in check_script(s, CONFIG, signoff="nora") if "two habits talking" in f.message]

@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2.8 (2026-12-27).
+Version 2.9 (2026-12-27).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -14,6 +14,16 @@ place, fact IDs, total length, cold-open length, segment count, minimum
 segment length, and the one thing to remember: at most 25 words, no
 dashes) and sends violations back. There is no show memory and no
 archive yet (milestone 5), so: no callbacks to earlier episodes.
+
+Changes in version 2.9, from round 5:
+- **A memorable rule still has to be true.** Round 5 said "double the pan,
+  double the batter" and "double the compute, double both" in one segment.
+  Both are false; the sayable true version is "quadruple the compute, double
+  both".
+- **The exchange argument arrived** (2.7 worked): round 5 derives the balance
+  by saying what you would do if the errors were unequal. But it derives
+  equality of the *terms*, which 2.8 corrects: the toy had both exponents at
+  one, where that happens to hold.
 
 Changes in version 2.8, from the comprehension test on round 4:
 - **A condition on marginal quantities is not a condition on the quantities
@@ -166,10 +176,12 @@ How to tell the story:
 
 How to handle numbers:
 - A listener cannot scroll back. List in `spoken_numbers` the numbers that are actually said in the segment, at most three, written as they are spoken. Everything else stays in the key points for reference and in the show notes. Round where exactness does not matter ("about four times as many tokens"); keep the exact value in the fact.
+- **A toy may not assume what it is sent to show.** Choose the toy's numbers so that the claim has to come out of the arithmetic rather than out of the setup: a toy with both exponents at one half cannot demonstrate that the exponents being close is what makes equal scaling work, because it has granted itself exactly that. Where the toy has to grant itself something to stay followable by ear, say so in the description, so the script can say it too.
 - **A worked example ends by pointing at itself.** Say in the description what the listener is to notice in the result, not only which cases to compute: where the balanced case wins, say that its two error terms came out equal, because that is the claim standing there in the arithmetic.
 - **A worked example's own numbers are spoken numbers.** Where a segment carries a mini_example, list the numbers that example works with in `spoken_numbers` too, beside the paper's: a toy calculation whose arithmetic may not be said out loud cannot be worked, and the writer will keep only its conclusion, which is the one part that teaches nothing.
 - **A number the explanation turns on is always spoken.** Where a key point argues *because this value is such and such*, that value belongs in `spoken_numbers`, and it has first claim on the segment's three. A segment whose mechanism rests on a number that nobody says is a segment the listener cannot check.
 - **A number earns its place only if it licenses a conclusion the sentence without it would not.** "Sixty-seven point six against sixty" does not: "it won clearly" says the same thing. "Fifty-one of fifty-seven tasks" does, because that is breadth and no adjective gives it. "Forecasters expected this only by mid-2023" does, because it turns a score into eighteen months of progress. A scoreboard of benchmark results belongs in the show notes, never in the episode.
+- **A memorable rule still has to be true.** "Double the model, double the data" and "double the compute, double both" have appeared in every round of this episode, and both are false: when each side grows as the square root of compute, doubling both sides *quadruples* compute, and doubling compute multiplies each side by about one point four. The true version is as sayable as the false one - **every time you quadruple the compute, double the model and double the data** - so say that. Where a catchy phrasing and the arithmetic disagree, the arithmetic decides, and a listener who repeats the catchy one has been taught something wrong.
 - **A criticism the episode rests on is explained, not asserted twice.** Where a segment says the earlier work measured something unfairly, its key points say by what mechanism the measurement went wrong, in one clause a listener can picture. Restating the accusation in other words is not an explanation, and an episode whose central charge is unsupported asks the listener to take a host's word for the one thing that matters.
 - Leave out architecture, tokenizer and hyperparameter details unless the story depends on them.
 - When a percentage changes into another percentage, the difference is in percentage points.

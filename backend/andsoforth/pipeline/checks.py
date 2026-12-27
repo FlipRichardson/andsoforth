@@ -235,6 +235,15 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
                                             f"refer back elsewhere, unless this is the same idea taught "
                                             f"in another register (image, then arithmetic, then rule)")
 
+    # Two stock phrases in consecutive turns: round 5 opened the key-idea segment
+    # with "Compared to what?" answered by "No, no, but listen.", which is two
+    # habits talking to each other instead of two people.
+    marked = {w: phrase for _o, phrase, rx in pet for w, _s, tn in all_turns if rx.search(tn.text)}
+    for (w1, _s1, _t1), (w2, _s2, _t2) in zip(all_turns, all_turns[1:]):
+        if w1 in marked and w2 in marked and marked[w1] != marked[w2]:
+            add("pet_phrase", w2, f"{marked[w1]!r} in {w1} and then {marked[w2]!r} here: two stock "
+                                  f"phrases in a row are two habits talking, not two people")
+
     # A host arguing with himself, in either direction: explaining and then asking
     # about it (editor v1, S4.3/S4.4), or asking and then answering (round 3, S2.6
     # into S2.7). A question in a segment's last turn is the handover that earns the

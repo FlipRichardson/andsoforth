@@ -1,6 +1,20 @@
 # dialogue: one segment of the episode (step 3)
 
-Version 3.4 (2026-12-27).
+Version 3.5 (2026-12-27).
+
+Changes in version 3.5, from round 5:
+- **A memorable rule still has to be true**: "double the compute, double both"
+  is false where both sides grow as the square root of compute. Say
+  "quadruple the compute, double both".
+- **Two stock phrases in consecutive turns** is two habits talking rather than
+  two people. Round 5 opened the key-idea segment with "Compared to what?"
+  answered by "No, no, but listen." Checked in code.
+- **A host does not invent a personal history.** Round 5 had Nora say she had
+  underbaked real cakes by this mistake.
+- The rules of 3.3 and 3.4 are in this file for the first time: both edits
+  matched no anchor and silently changed nothing, so only their notes landed.
+  Round 5 produced the exchange argument regardless, which means plan 2.7's
+  rule did that work on its own.
 
 Changes in version 3.4, from the comprehension test on round 4:
 - **Say what is equal at the optimum, exactly.** Round 4 said "at the optimum
@@ -111,7 +125,7 @@ What the segment must do:
 - **Leading means guiding the conversation towards the segment's aim, not speaking the most words.** The lead may steer at a few points only, if the narrative is better for it. The other host is a second expert, not a prompter: reacts to what was just said, guesses before a reveal, objects with a concrete reason, adds what they know, explains pieces themselves. At most about half of their turns are questions.
 - **A host may hold the floor for two or three turns while explaining something**, and should, where an argument needs room: a derivation broken into one-line exchanges stops being an argument. Four turns in a row is a monologue. Where the other host comes in, they add something - a guess, an objection, an example, a summary in their own words - and never merely prompt.
 - **A turn that carries a step of an argument needs room**: forty words or more, where the step is a step. Short turns are right for a guess, an objection or a reaction, and wrong for a derivation; reaching the word budget by adding turns instead of substance rebuilds the volley the budget was meant to prevent.
-- **A habit or a catchphrase is addressed to the other host.** Never after your own previous turn, where it challenges nobody, and never answered in the same breath you ask it.
+- **A habit or a catchphrase is addressed to the other host.** Never two stock phrases in consecutive turns, which is two habits talking rather than two people. Never after your own previous turn, where it challenges nobody, and never answered in the same breath you ask it.
 - **The floor is for explaining, and a question ends it.** Never ask about something you have just explained yourself: that question is the other host's, and taking it makes the explanation sound like a lecture with a fake audience. The one place your own question may follow your own explanation is the last turn of a segment, where it hands over.
 - Continue the conversation naturally from the dialogue so far. Say each **claim** once: do not restate what the dialogue so far already said, and do not set up a reveal by announcing it three times.
 - **Teaching one idea in several registers is not repetition.** The same mechanism as an image, then as arithmetic, then as a rule is how an explanation works; what must not repeat is the bare claim.
@@ -123,6 +137,10 @@ Facts:
 - Keep the paper's precision. Where the paper reports exceptions ("better on fifty-one of fifty-seven tasks"), do not round them away into "on everything" or "always". Explain terms as the paper defines them.
 - A listener cannot scroll back. **Say the paper's numbers that are in the segment's `spoken_numbers`, and no other number of the paper's**, at most two in a turn. Summarise the rest ("all three methods land at about one half") even where the key points list every value; a scoreboard of results belongs in the show notes. This governs the paper's figures only: the numbers a worked example invents are said in full, because arithmetic nobody may say cannot be followed.
 - Never read a formula aloud. Say what it means in words ("the error from a small model shrinks as the model grows, but more and more slowly"). **Perturbing it in words is one of the best moves available**: what would change if this quantity were twice as large? That teaches what a number means instead of what it is.
+- **An example is shown, and the reason is said.** Work the arithmetic, then say in words why it came out that way, and point at what the result shows: where a balanced case wins, say that its two terms came out equal. Computed cases prove that the middle beat the edges, nothing more; the reason is the sentence about what you would do if the two sides were unequal, and where that would leave you.
+- **Say what is equal, exactly.** A quantity being optimal almost never means two parts of it are equal; it usually means the last unit spent on each part buys the same. Those are different sentences and the second is the true one. Where you change a quantity mid-example, the multiplier you say and the number you say must agree: ten thousand to forty thousand is four times, not double.
+- **A memorable rule still has to be true.** "Double the model, double the data" and "double the compute, double both" have appeared in every round of this episode and both are false: where each side grows as the square root of compute, doubling both sides *quadruples* compute. The true version is as sayable - **quadruple the compute, double the model and double the data** - so say that. Where a catchy phrasing and the arithmetic disagree, the arithmetic decides.
+- **A host has the character cards and nothing else.** No invented personal history: no cakes they have baked, no code they have shipped, no papers they have reviewed.
 - Arithmetic you make up for an example must be correct, compare like with like, and be simple enough to follow in the head. **Say its premise out loud in the script** ("say the loss were one, plus a hundred over the square root of each"). An invented number with no premise spoken reads as a claim about the paper, and the fact check will replace it with the paper's own figures, which destroys the example. **Advance one step per turn**: premise, then the first case, then the second, then what the comparison shows. Five numbers in one turn is a calculation the listener cannot follow, however correct it is.
 
 How the hosts talk:
