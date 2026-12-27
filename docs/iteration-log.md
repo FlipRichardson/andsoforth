@@ -232,3 +232,41 @@ is in flight cannot produce a script with two versions in it -- every call in
 one run uses the file as it was when that prompt was first rendered. I nearly
 recorded the opposite. Since the guarantee is invisible from the output, each
 step now writes its prompt's version into the episode's `prompt_versions.json`.
+
+## Round 5 (plan 2.7 / dialogue 3.3)
+
+**Both explanatory gaps the comprehension tests found are closed.**
+
+The exchange argument is in the script, and Theo names it as an argument:
+
+> NORA: Because of the budget. Compute is proportional to the product of size
+> and tokens. If the size error is the big one, shrink the model and spend the
+> freed compute on tokens, and the loss falls.
+> NORA: If the data error dominates, do the reverse. The only allocation where
+> no reallocation helps is where the two reducible errors are exactly equal.
+> THEO: So equality isn't assumed, it's forced by the budget.
+
+And the cosine schedule finally says *why*: "the learning rate never finished
+decaying, inflating the final loss of smaller, data-heavy models."
+
+**Both came from plan 2.7 alone.** The dialogue rules of 3.3 and 3.4 were never
+in the file: three of my string edits matched no anchor and changed only the
+changelog, so for two rounds the prompts documented rules the model never saw.
+`test_prompting.py` now checks that a named rule is inside the system section
+rather than merely mentioned above it. The useful half of the accident is that
+it shows the plan's key points carry more of the writing than the dialogue
+prompt does.
+
+New in round 5:
+
+| Finding | Fix |
+|---|---|
+| "double the pan, double the batter" and "double the compute, double both" in one segment, both false where each side grows as the square root of compute | plan 2.9, dialogue 3.5: the sayable true version is "quadruple the compute, double both" |
+| the key-idea segment opens with "Compared to what?" answered by "No, no, but listen." | checked in code: two stock phrases in consecutive turns |
+| Nora invents a personal history: "I've underbaked real cakes by exactly this mistake" | dialogue 3.5: the hosts have the character cards and nothing else |
+| the segment is titled "Why the Two Errors Must Balance", and the toy uses exponents of one, where that happens to be true | plan 2.8 reached the file only after this round |
+
+**Still open after round 5:** the false equality claim is now structural -- it is
+the segment's title and its derivation -- and plan 2.8 and dialogue 3.4, which
+correct it, have not run. Round 6 is the first clean test of plan 2.9 and
+dialogue 3.5 together, on an episode created after the 45 % arc change.
