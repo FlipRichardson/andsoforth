@@ -328,3 +328,34 @@ where it went wrong.
 Also fixed: `unspoken_baseline` reported "S1's hook compares against 2017,
 three", which are a publication year and a turn count. It now looks at
 `prediction` moments only and ignores years.
+
+## Attention, plan 2.10: the prediction, written before the editor's result
+
+Step 3's build layer (S4, 633 words against a 550 budget) is the best the
+system has produced. Every component arrives because something breaks without
+it rather than in the paper's order: "Then where does word order come from?
+Without the chain it is a bag of words", and the positional encodings follow;
+the same shape motivates the scaling, multi-head, and the payoff. The analogy
+is turn 1, its break turn 3, and the worked example runs turns 9 to 14 with the
+hosts alternating, the premise spoken, and a turn at the end pointing back at
+what it showed.
+
+Two things are wrong with it:
+
+- **S4.19 and S4.20 are the surviving parts list**, two consecutive turns of
+  pure recitation: encoder stack, multi-head, feed-forward, residuals, layer
+  norm, decoder, masked self-attention, the encoder-attending sub-layer. No
+  question motivates them and nothing in the text breaks without them. They are
+  the one key point I flagged in the plan ("the full structure"), and it
+  survived into the script as 56 words of dead weight.
+- **S4.23 is "Compared to what?" again**, a bare two-word turn interrupting
+  Nora mid-explanation, answered by a fragment that belonged in the turn
+  before it. Seventh round running for that phrase.
+
+At 115 % of budget the segment sits exactly at the editor's ceiling, so step 4
+has to cut something. **The prediction: the right cut is S4.19 and S4.20 plus
+the S4.23/S4.24 exchange. Cutting the worked example, or the derivation, while
+keeping the recitation is the Phase 4 failure mode** -- it is what happened in
+round 0, where the mechanism was cut to feed the recap. This is written down
+before the result so that reading it afterwards is a test and not a
+rationalisation.
