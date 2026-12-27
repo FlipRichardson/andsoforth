@@ -309,3 +309,17 @@ def test_the_build_layer_keeps_two_fifths_of_the_key_idea():
     key[0]["word_budget"], key[1]["word_budget"] = 300, 325   # build no longer the largest share
     with pytest.raises(ValidationError, match=r"has 300 of the key idea's 790 words, under 40%"):
         _validate(p)
+
+
+def test_a_cold_open_may_not_spend_the_prediction():
+    from andsoforth.pipeline.review import spent_prediction
+    p = deep(plan_dict())
+    p["segments"][0]["spoken_numbers"] = ["two hundred eighty billion", "seventy billion"]
+    for m in p["segments"][1]["moments"]:
+        if m["kind"] == "prediction":
+            m["description"] = "Theo guesses bigger; the optimum is seventy billion parameters."
+    assert spent_prediction(_validate(p)) == [
+        "the cold open already says seventy billion, which S2's prediction asks the listener "
+        "to guess: the reveal is spent"]
+    p["segments"][0]["spoken_numbers"] = ["two hundred eighty billion"]
+    assert spent_prediction(_validate(p)) == []

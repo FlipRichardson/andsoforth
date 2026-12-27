@@ -82,6 +82,10 @@ def quantities_in(text: str) -> list[str]:
     return out
 
 
+def _other(hosts, speaker: str) -> str:
+    return next((h for h in hosts if h != speaker), speaker)
+
+
 def _phrase_re(phrase: str) -> re.Pattern:
     """Words in order, any punctuation between them. A phrase that is a question must be asked
     ("Compared to what?" is not in "compared to what they could have been")."""
@@ -162,6 +166,7 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
         add("greeting", f"{body[0].id}.1", f"the greeting does not name the show ({show.name!r})")
 
     # pet phrases: at most once per episode, and only by their owner
+    before = {w: all_turns[i - 1][2] for i, (w, _s, _t) in enumerate(all_turns) if i}
     for owner, phrase, rx in pet:
         uses = [(w, t) for w, _s, t in all_turns if rx.search(t.text)]
         if len(uses) > 1:
@@ -169,6 +174,18 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
         for w, t in uses:
             if t.speaker != owner:
                 add("pet_phrase", w, f"{phrase!r} is {names[owner]}'s phrase, said by {names.get(t.speaker, t.speaker)}")
+            # A habit like this is addressed to the other host. Said after one's own
+            # turn it has no target; answered in the same breath it has no force.
+            # (Round 3: Nora asked a question and answered it "No, no, but listen.",
+            # and Theo asked "Compared to what?" and answered it himself.)
+            prev = before.get(w)
+            if prev is not None and prev.speaker == t.speaker:
+                add("pet_phrase", w, f"{phrase!r} answers {names.get(t.speaker, t.speaker)}'s own previous "
+                                     f"turn, so it challenges nobody")
+            tail = t.text[rx.search(t.text).end():].strip()
+            if phrase.rstrip().endswith("?") and tail:
+                add("pet_phrase", w, f"{phrase!r} is answered in the same turn ({_snippet(tail)!r}): "
+                                     f"it is a question for {names.get(_other(show.hosts, t.speaker), 'the other host')}")
 
     # sign-off: exactly once, in the last turn, by the sign-off host. The show's name is the same
     # words; saying it in the greeting (first turns after the jingle) is not the catchphrase.
@@ -214,15 +231,23 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
                                             f"refer back elsewhere, unless this is the same idea taught "
                                             f"in another register (image, then arithmetic, then rule)")
 
-    # A host asking about what he has just explained himself (editor v1 on
-    # Chinchilla, S4.3/S4.4). A question in the last turn is the handover that
-    # earns the next segment, so it is left alone.
+    # A host arguing with himself, in either direction: explaining and then asking
+    # about it (editor v1, S4.3/S4.4), or asking and then answering (round 3, S2.6
+    # into S2.7). A question in a segment's last turn is the handover that earns the
+    # next segment, so it is left alone.
     for s in segments:
-        for i, (a, b) in enumerate(zip(s.turns, s.turns[1:-1]), 1):
-            if a.speaker == b.speaker and b.text.rstrip().endswith("?"):
+        for i, (a, b) in enumerate(zip(s.turns, s.turns[1:]), 1):
+            if a.speaker != b.speaker:
+                continue
+            who = names.get(b.speaker, b.speaker)
+            if b.text.rstrip().endswith("?") and i + 1 < len(s.turns):
                 add("self_setup", f"{s.id}.{i + 1}",
-                    f"{names.get(b.speaker, b.speaker)} explains in {s.id}.{i} and then asks about it "
-                    f"in {s.id}.{i + 1}: the question belongs to the other host")
+                    f"{who} explains in {s.id}.{i} and then asks about it in {s.id}.{i + 1}: "
+                    f"the question belongs to the other host")
+            elif a.text.rstrip().endswith("?"):
+                add("self_setup", f"{s.id}.{i + 1}",
+                    f"{who} asks in {s.id}.{i} and answers it in {s.id}.{i + 1}: "
+                    f"the answer belongs to the other host")
 
     # Numbers the plan did not mean to be spoken (SPEC 4, spoken_numbers).
     for s in segments:

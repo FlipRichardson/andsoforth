@@ -117,6 +117,26 @@ def unsayable_examples(plan: PlanFile) -> list[str]:
     return found
 
 
+def spent_prediction(plan: PlanFile) -> list[str]:
+    """Round 3: the cold open gave the numbers the prediction moment later asks the
+    listener to guess, so the gut call had nothing left to reveal and the host who
+    guessed wrong had been in the cold open himself."""
+    cold = [s for s in plan.segments if s.part == "cold_open"]
+    spent = {n.lower() for s in cold for e in s.spoken_numbers for n in numbers_in(e)}
+    if not spent:
+        return []
+    found = []
+    for seg in plan.segments:
+        for m in seg.moments:
+            if m.kind != "prediction":
+                continue
+            given = sorted(spent & {n.lower() for n in numbers_in(m.description)})
+            if given:
+                found.append(f"the cold open already says {', '.join(given)}, which {seg.id}'s "
+                             f"prediction asks the listener to guess: the reveal is spent")
+    return found
+
+
 def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list[str]:
     """Findings worth a look; none of them blocks the run."""
     found = []
@@ -129,6 +149,7 @@ def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list
                 body.setdefault(fid, []).append(seg.id)
 
     found += unsayable_examples(plan)
+    found += spent_prediction(plan)
 
     for n, b in briefs.items():
         unused = [fid for fid in b.key_result_ids if fid not in used]
@@ -520,4 +541,4 @@ def write_review(ws: Workspace) -> None:
     write_text(ws.review, "\n".join(lines).rstrip() + "\n")
 
 
-__all__ = ["MOMENTS", "part_words", "plan_checks", "unsayable_examples", "write_review"]
+__all__ = ["MOMENTS", "part_words", "plan_checks", "spent_prediction", "unsayable_examples", "write_review"]

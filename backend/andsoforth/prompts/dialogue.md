@@ -1,6 +1,17 @@
 # dialogue: one segment of the episode (step 3)
 
-Version 3.2 (2026-12-27).
+Version 3.3 (2026-12-27).
+
+Changes in version 3.3, from the comprehension test on round 3:
+- **The argument is said in words, and the example shows it.** The reader
+  followed the toy calculation and still could not reconstruct why the errors
+  must balance, because the script computed three cases and then stated the
+  law. An example is evidence for a reason, never a substitute for one.
+- **A habit is said to the other host.** Round 3 had Nora answer her own
+  question with "No, no, but listen" and Theo ask "Compared to what?" and
+  answer it in the same breath. Checked in code (`pet_phrase`, `self_setup`,
+  now in both directions).
+- **Do not answer your own question in the next turn** either.
 
 Changes in version 3.2, after round 2 (the same five segments):
 
@@ -90,6 +101,7 @@ What the segment must do:
 - **Leading means guiding the conversation towards the segment's aim, not speaking the most words.** The lead may steer at a few points only, if the narrative is better for it. The other host is a second expert, not a prompter: reacts to what was just said, guesses before a reveal, objects with a concrete reason, adds what they know, explains pieces themselves. At most about half of their turns are questions.
 - **A host may hold the floor for two or three turns while explaining something**, and should, where an argument needs room: a derivation broken into one-line exchanges stops being an argument. Four turns in a row is a monologue. Where the other host comes in, they add something - a guess, an objection, an example, a summary in their own words - and never merely prompt.
 - **A turn that carries a step of an argument needs room**: forty words or more, where the step is a step. Short turns are right for a guess, an objection or a reaction, and wrong for a derivation; reaching the word budget by adding turns instead of substance rebuilds the volley the budget was meant to prevent.
+- **A habit or a catchphrase is addressed to the other host.** Never after your own previous turn, where it challenges nobody, and never answered in the same breath you ask it.
 - **The floor is for explaining, and a question ends it.** Never ask about something you have just explained yourself: that question is the other host's, and taking it makes the explanation sound like a lecture with a fake audience. The one place your own question may follow your own explanation is the last turn of a segment, where it hands over.
 - Continue the conversation naturally from the dialogue so far. Say each **claim** once: do not restate what the dialogue so far already said, and do not set up a reveal by announcing it three times.
 - **Teaching one idea in several registers is not repetition.** The same mechanism as an image, then as arithmetic, then as a rule is how an explanation works; what must not repeat is the bare claim.

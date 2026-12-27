@@ -59,10 +59,15 @@ def test_each_rule_fires():
     assert set(rules(found)) >= {"banned_phrase", "brackets", "dash", "digits", "ellipsis", "markdown",
                                  "numbers_per_turn", "one_word_start", "pet_phrase", "sign_off", "stage_direction",
                                  "turn_length"}
-    messages = {(f.rule, f.where): f.message for f in found}
-    assert "'Compared to what?' 2 times (S2.2, S2.3)" in messages[("pet_phrase", "episode")]
-    assert "Theo's phrase, said by Nora" in messages[("pet_phrase", "S2.2")]
-    assert "S2.4" in messages[("sign_off", "episode")]
+    messages: dict[tuple[str, str], list[str]] = {}    # one turn can break a rule twice
+    for f in found:
+        messages.setdefault((f.rule, f.where), []).append(f.message)
+    assert "'Compared to what?' 2 times (S2.2, S2.3)" in messages[("pet_phrase", "episode")][0]
+    assert any("Theo's phrase, said by Nora" in m for m in messages[("pet_phrase", "S2.2")])
+    # S2.3 asks Theo's question and answers it in the same breath.
+    assert any("is answered in the same turn ('Two, three, four and five of them." in m
+               for m in messages[("pet_phrase", "S2.3")])
+    assert "S2.4" in messages[("sign_off", "episode")][0]
     assert ("one_word_start", "S2.1") in messages
 
 
@@ -191,3 +196,23 @@ def test_a_worked_example_is_number_dense_on_purpose():
     assert rules_hit == rules([f for f in check_script(s, CONFIG, signoff="nora", spoken=spoken,
                                                        worked={"S3"})
                                if f.rule in ("unplanned_number", "numbers")])
+
+
+def test_a_habit_needs_someone_to_say_it_to():
+    """Round 3: Nora asked a question and answered it with her own catchphrase."""
+    s = clean_script()
+    s[1].turns[1].text = "So under that old rule, size was supposed to grow much faster than data?"
+    s[1].turns[2].text = "No, no, but listen. " + FILL          # S2.3, after Nora's own S2.2
+    s[1].turns[2].speaker = "nora"
+    found = [f for f in check_script(s, CONFIG, signoff="nora")
+             if f.rule in ("pet_phrase", "self_setup")]
+    assert sorted((f.rule, f.where) for f in found) == [
+        ("pet_phrase", "S2.3"), ("self_setup", "S2.3")]
+    assert [f.message for f in found if f.rule == "self_setup"] == [
+        "Nora asks in S2.2 and answers it in S2.3: the answer belongs to the other host"]
+    assert any("answers Nora's own previous turn, so it challenges nobody" in f.message
+               for f in found if f.rule == "pet_phrase")
+    # Said to the other host it is fine.
+    s[1].turns[2].speaker = "theo"
+    assert not [f for f in check_script(s, CONFIG, signoff="nora")
+                if f.rule == "self_setup" or "challenges nobody" in f.message]

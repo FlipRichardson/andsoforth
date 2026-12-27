@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2.6 (2026-12-27).
+Version 2.7 (2026-12-27).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -14,6 +14,24 @@ place, fact IDs, total length, cold-open length, segment count, minimum
 segment length, and the one thing to remember: at most 25 words, no
 dashes) and sends violations back. There is no show memory and no
 archive yet (milestone 5), so: no callbacks to earlier episodes.
+
+Changes in version 2.7, from the comprehension test on round 3 (a reader who
+had not seen the paper, asked to reconstruct the mechanism from the script):
+- **The worked example illustrates the argument; it does not replace it.** The
+  reader could follow the toy calculation easily and still could not say why
+  the errors must balance: three sampled points are a table, not a reason. The
+  build layer's key points must contain the reason itself - at the optimum the
+  last unit of compute spent on size buys the same reduction as the last unit
+  spent on data, because otherwise you would move compute from the worse buy
+  to the better one and so would not be at the optimum.
+- **The toy points at its own result.** In round 3's example the two errors at
+  the balanced split were both ten, which is the claim made visible, and
+  nobody said so.
+- **A criticism that carries the episode needs its mechanism.** "Holding the
+  schedule fixed scored short runs unfairly" was said twice in different words
+  and explained neither time, and it is the whole case against the old answer.
+- **The cold open may not spend what a prediction moment asks for.** Checked in
+  the review.
 
 Changes in version 2.6, from round 3 (the plan and the same five segments):
 - **How many ways the result was confirmed belongs to the segment that
@@ -114,7 +132,7 @@ The goal of the show: listeners understand the paper's approach thoroughly, and 
 How to tell the story:
 - Follow the listener's questions, not the paper's sections. Use the arc parts given below, in that order. A part may have more than one segment (for example the key idea split in two), but every part needs at least one.
 - The key idea is the largest part, and it runs in three layers, one segment each, named in the `layer` field:
-  - **build**: the mechanism derived so that the listener could rebuild it. Concrete before abstract. An analogy that carries the argument rather than decorating it, and the point where it breaks, chosen so that the break teaches something about the method. Numbers last, as confirmation. **This segment has the largest word budget in the episode** - give it the room and take it from the results and the "so what".
+  - **build**: the mechanism derived so that the listener could rebuild it. **Write the reason into the key points, in words.** Not that the quantities balance, but why they must: what you would do if they did not, and why doing it would leave you better off, so that the balance is the only place left to stand. A worked example makes that reason visible and never stands in for it - a listener who can follow the arithmetic and cannot state the reason has been shown a table. Concrete before abstract. An analogy that carries the argument rather than decorating it, and the point where it breaks, chosen so that the break teaches something about the method. Numbers last, as confirmation. **This segment has the largest word budget in the episode** - give it the room and take it from the results and the "so what".
   - **stress**: the same idea under stress, which is what makes a second pass deeper instead of merely longer. The objection a sharp listener now has; or the historical wrong answer and why it was wrong; or the equation perturbed - what would change if this exponent were twice as large? If the old belief was wrong only because two measured numbers happen to be close, say so: that is what makes those numbers worth hearing.
   - **land**: the mechanism applied to one concrete case, ending on the prediction it makes. Not the outcome - whether the prediction held is what the "does it work" part answers.
   - **The build layer states the claim; the stress layer tests it.** Write the perturbation, the objection or the failure case into the stress layer's goal only. Put into both and the script says it twice in near-identical words, the second telling has nothing left to resolve, and the stress layer turns into a recap.
@@ -127,9 +145,11 @@ How to tell the story:
 
 How to handle numbers:
 - A listener cannot scroll back. List in `spoken_numbers` the numbers that are actually said in the segment, at most three, written as they are spoken. Everything else stays in the key points for reference and in the show notes. Round where exactness does not matter ("about four times as many tokens"); keep the exact value in the fact.
+- **A worked example ends by pointing at itself.** Say in the description what the listener is to notice in the result, not only which cases to compute: where the balanced case wins, say that its two error terms came out equal, because that is the claim standing there in the arithmetic.
 - **A worked example's own numbers are spoken numbers.** Where a segment carries a mini_example, list the numbers that example works with in `spoken_numbers` too, beside the paper's: a toy calculation whose arithmetic may not be said out loud cannot be worked, and the writer will keep only its conclusion, which is the one part that teaches nothing.
 - **A number the explanation turns on is always spoken.** Where a key point argues *because this value is such and such*, that value belongs in `spoken_numbers`, and it has first claim on the segment's three. A segment whose mechanism rests on a number that nobody says is a segment the listener cannot check.
 - **A number earns its place only if it licenses a conclusion the sentence without it would not.** "Sixty-seven point six against sixty" does not: "it won clearly" says the same thing. "Fifty-one of fifty-seven tasks" does, because that is breadth and no adjective gives it. "Forecasters expected this only by mid-2023" does, because it turns a score into eighteen months of progress. A scoreboard of benchmark results belongs in the show notes, never in the episode.
+- **A criticism the episode rests on is explained, not asserted twice.** Where a segment says the earlier work measured something unfairly, its key points say by what mechanism the measurement went wrong, in one clause a listener can picture. Restating the accusation in other words is not an explanation, and an episode whose central charge is unsupported asks the listener to take a host's word for the one thing that matters.
 - Leave out architecture, tokenizer and hyperparameter details unless the story depends on them.
 - When a percentage changes into another percentage, the difference is in percentage points.
 
