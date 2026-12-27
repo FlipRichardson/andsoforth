@@ -94,7 +94,9 @@ def run(ctx: RunContext) -> None:
         raise ValueError("the draft's segments do not match the plan; rerun step 3")
 
     findings = check_script(draft.segments, cfg, signoff=plan.signoff_by,
-                            spoken={s.id: s.spoken_numbers for s in plan.segments})
+                            spoken={s.id: s.spoken_numbers for s in plan.segments},
+                            worked={s.id for s in plan.segments
+                                    if any(m.kind == "mini_example" for m in s.moments)})
     ranges = {seg.id: (round(seg.word_budget * length.editor_min_ratio),
                        round(seg.word_budget * length.editor_max_ratio)) for seg in plan.segments}
     stable = dict(

@@ -95,8 +95,12 @@ def _snippet(text: str, n: int = 60) -> str:
 
 
 def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
-                 spoken: dict[str, list[str]] | None = None) -> list[Finding]:
-    """`spoken`: the numbers the plan means each segment to say out loud, by segment id."""
+                 spoken: dict[str, list[str]] | None = None,
+                 worked: set[str] | None = None) -> list[Finding]:
+    """`spoken`: the numbers the plan means each segment to say out loud, by segment id.
+    `worked`: segments carrying a mini_example. Arithmetic the listener follows by ear
+    produces intermediate results nobody can list in advance, and it is number-dense on
+    purpose, so those two rules do not apply there (round 3 of the iteration loop)."""
     show = config.show
     hosts = set(show.hosts)
     names = {k: config.cast.characters[k].name for k in show.hosts}
@@ -225,7 +229,7 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
         planned = {n.lower() for e in (spoken or {}).get(s.id, []) for n in numbers_in(e)}
         said = {n.lower() for t in s.turns for n in quantities_in(t.text)}
         extra = sorted(said - planned)
-        if spoken is not None and extra:
+        if spoken is not None and extra and s.id not in (worked or set()):
             add("unplanned_number", s.id,
                 f"{len(extra)} spoken as figures but not in the plan's spoken_numbers "
                 f"({'; '.join(extra)}): say them in words or add them to the plan")
@@ -241,7 +245,8 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
         for h in hosts:
             totals[h] += words[h]
         nums = [n for t in s.turns for n in numbers_in(t.text)]
-        if len(nums) > max(MAX_NUMBERS_PER_TURN, MAX_NUMBERS_PER_100_WORDS * seg_total / 100):
+        if (s.id not in (worked or set())
+                and len(nums) > max(MAX_NUMBERS_PER_TURN, MAX_NUMBERS_PER_100_WORDS * seg_total / 100)):
             add("numbers", s.id, f"{len(nums)} numbers in {seg_total} words; by ear, about "
                                  f"{MAX_NUMBERS_PER_100_WORDS:g} per hundred words")
     grand = sum(totals.values())

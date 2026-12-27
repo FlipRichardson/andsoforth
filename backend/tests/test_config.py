@@ -40,8 +40,10 @@ def test_real_config_loads():
 
 def test_spec_shares_for_standard():
     arc = load_config(REAL_CONFIG).profiles.profiles["standard"].arc
-    assert arc == {"cold_open": 3, "problem": 15, "key_idea": 35, "does_it_work": 20,
-                   "so_what": 17, "wrap_up": 10}
+    # key_idea 35 -> 45 on 2026-12-27: see the note in config/profiles.yaml.
+    assert arc == {"cold_open": 3, "problem": 13, "key_idea": 45, "does_it_work": 17,
+                   "so_what": 12, "wrap_up": 10}
+    assert sum(arc.values()) == 100
 
 
 @pytest.mark.parametrize(

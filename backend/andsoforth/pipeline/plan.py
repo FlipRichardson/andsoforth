@@ -60,6 +60,7 @@ MAX_SPOKEN_NUMBERS = 3       # numbers the listener actually hears in one segmen
 # have to be said. They are listed too and count towards this larger cap.
 MAX_SPOKEN_WITH_EXAMPLE = 7
 LAYERS = ("build", "stress", "land")  # the key idea in three layers (SPEC 4, owner's review 2026-12-27)
+BUILD_SHARE = 0.4            # of the key idea's words: the derivation is the part that must not shrink
 NO_MEMORY_YET = "callback to an earlier episode"  # needs the show memory (milestone 5)
 
 
@@ -168,6 +169,11 @@ class Plan(BaseModel):
             if len(set(layers)) != len(layers):
                 errors.append(f"one segment per layer: {layers}")
             build = next(seg for seg in key_idea if seg.layer == "build")
+            key_words = sum(seg.word_budget for seg in key_idea)
+            if build.word_budget < BUILD_SHARE * key_words:
+                errors.append(f"the build segment {build.id} has {build.word_budget} of the key idea's "
+                              f"{key_words} words, under {BUILD_SHARE:.0%}. The derivation is the part "
+                              f"that must not shrink; take the words from stress or land")
             bigger = [seg.id for seg in segs if seg.word_budget > build.word_budget]
             if bigger:
                 errors.append(f"the build segment {build.id} has {build.word_budget} words, but "

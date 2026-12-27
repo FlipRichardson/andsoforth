@@ -173,3 +173,21 @@ def test_unplanned_numbers():
     spoken["S2"].append("an exponent near one half")
     assert not [f for f in check_script(s, CONFIG, signoff="nora", spoken=spoken)
                 if f.rule == "unplanned_number"]
+
+
+def test_a_worked_example_is_number_dense_on_purpose():
+    """Round 3: the toy calculation's own results tripped two number rules."""
+    s = clean_script()
+    s[1].turns[0].text = ("Hi, this is and so on and so forth. Say the loss were a hundred over the "
+                          "size plus a hundred over the tokens, with size times tokens fixed at a "
+                          "hundred. All in on size gives one hundred two; balanced gives twenty-one.")
+    spoken = {"S2": ["a hundred", "ten", "twenty"]}
+    rules_hit = rules([f for f in check_script(s, CONFIG, signoff="nora", spoken=spoken)
+                       if f.rule in ("unplanned_number", "numbers")])
+    assert rules_hit == ["numbers", "unplanned_number"]
+    assert not [f for f in check_script(s, CONFIG, signoff="nora", spoken=spoken, worked={"S2"})
+                if f.rule in ("unplanned_number", "numbers")]
+    # Only the segment that carries the example is exempt.
+    assert rules_hit == rules([f for f in check_script(s, CONFIG, signoff="nora", spoken=spoken,
+                                                       worked={"S3"})
+                               if f.rule in ("unplanned_number", "numbers")])

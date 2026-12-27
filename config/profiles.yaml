@@ -60,7 +60,12 @@ profiles:
     banter: playful
     cold_open: true
     cast: duo
-    arc: {cold_open: 3, problem: 15, key_idea: 35, does_it_work: 20, so_what: 17, wrap_up: 10}
+    # 2026-12-27: key_idea 35 -> 45, taken from problem, does_it_work and so_what.
+    # At 35 % split over build, stress and land, the build layer came out at 18 % of the
+    # episode, and the owner's review asks for the opposite trade: "if one result is
+    # missing or too fast we would rather accept this". Revert if episodes feel thin on
+    # results (docs/iteration-log.md, round 3).
+    arc: {cold_open: 3, problem: 13, key_idea: 45, does_it_work: 17, so_what: 12, wrap_up: 10}
     notes: ""
 
   deep_dive:

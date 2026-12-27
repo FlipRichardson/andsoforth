@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2.5 (2026-12-27).
+Version 2.6 (2026-12-27).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -14,6 +14,15 @@ place, fact IDs, total length, cold-open length, segment count, minimum
 segment length, and the one thing to remember: at most 25 words, no
 dashes) and sends violations back. There is no show memory and no
 archive yet (milestone 5), so: no callbacks to earlier episodes.
+
+Changes in version 2.6, from round 3 (the plan and the same five segments):
+- **How many ways the result was confirmed belongs to the segment that
+  reports.** 2.5 put it in the build layer's key points and in the stress
+  layer's, so the script said it twice and named the three estimation methods
+  in the second, jargon and all. The key idea's job is why the mechanism must
+  be what it is; how thoroughly it was checked is evidence, and evidence has
+  its own segment.
+- **The build layer carries at least two fifths of the key idea's words.**
 
 Changes in version 2.5, from round 2 (the plan and the same five segments):
 - **A worked example's numbers belong in `spoken_numbers`.** 2.4 planned a
@@ -109,6 +118,7 @@ How to tell the story:
   - **stress**: the same idea under stress, which is what makes a second pass deeper instead of merely longer. The objection a sharp listener now has; or the historical wrong answer and why it was wrong; or the equation perturbed - what would change if this exponent were twice as large? If the old belief was wrong only because two measured numbers happen to be close, say so: that is what makes those numbers worth hearing.
   - **land**: the mechanism applied to one concrete case, ending on the prediction it makes. Not the outcome - whether the prediction held is what the "does it work" part answers.
   - **The build layer states the claim; the stress layer tests it.** Write the perturbation, the objection or the failure case into the stress layer's goal only. Put into both and the script says it twice in near-identical words, the second telling has nothing left to resolve, and the stress layer turns into a recap.
+  - **Corroboration is not part of the key idea.** How many independent methods agree, and what they are called, goes in the segment that reports results. Neither the build layer nor the stress layer names them: in the build layer it replaces the derivation, and in the stress layer it answers an objection with an appeal to authority.
 - **Depth means resolving a tension, not adding facts.** More methods, more precision and more corroboration are detail, not depth. When the paper reaches its result in several ways, pick the clearest for the explanation and give the others one sentence ("two other methods land in the same place"). Never a segment each.
 - A missing or rushed **result** is acceptable. A core idea that is not explained is not.
 - Explain why the mechanism works, not only what it finds: which quantities trade off against each other, and why the old answer was wrong.

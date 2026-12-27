@@ -270,7 +270,7 @@ def test_steps_0_to_2(committed_db, episode, tmp_path):  # noqa: F811
     write_review(ws)
     review = ws.review.read_text(encoding="utf-8")
     for heading in ("## Plan checks", "## Questions for the owner", "## Brief (source 1)", "### Method", "## Plan",
-                    "| S6 | wrap_up |", "**Sign-off:** Nora", "| key_idea | 788 | 790 |"):
+                    "| S6 | wrap_up |", "**Sign-off:** Nora", "| key_idea | 1012 | 790 |"):
         assert heading in review
     assert review.index("## Plan checks") < review.index("## Plan\n") < review.index("## Brief (source 1)")
     assert "F1 is used in" not in review  # S1, S3, S6: cold open and wrap-up repeat on purpose
@@ -298,3 +298,14 @@ def test_steps_0_to_2(committed_db, episode, tmp_path):  # noqa: F811
         ep = s.get(Episode, episode)
         assert ep.signoff_by == "nora" and ep.title == "Smaller Model, More Data"
         assert ep.status == "stopped" and ep.current_step == 2
+
+
+def test_the_build_layer_keeps_two_fifths_of_the_key_idea():
+    """Round 3: with the key idea split three ways the derivation shrank to 18 % of
+    the episode while a results segment grew."""
+    p = _split_key_idea(3)
+    key = [s for s in p["segments"] if s["part"] == "key_idea"]
+    assert [s["layer"] for s in key] == ["build", "stress", "land"]
+    key[0]["word_budget"], key[1]["word_budget"] = 300, 325   # build no longer the largest share
+    with pytest.raises(ValidationError, match=r"has 300 of the key idea's 790 words, under 40%"):
+        _validate(p)
