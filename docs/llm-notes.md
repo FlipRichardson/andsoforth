@@ -2,6 +2,8 @@
 
 Findings from real calls. Newest first.
 
+**The lesson across all runs so far: a rule in code holds, a rule in prose drifts.** Every hard rule checked in code (arc order, required moments and their place, fact IDs from the brief, the length windows, the catchphrase exactly once) has held in every run. Every rule stated only as prose in a prompt has been ignored sooner or later: "about three numbers per segment" four times out of four, "each argument in one place only" in three runs, and the one thing to remember came back as a 38-word summary because a prose sentence in a field description was its only instruction. When a prompt rule matters, give it a schema field and a check; prose is for taste, not for limits.
+
 ## 2026-12-27: Chinchilla rebuilt on Linux, steps 0 to 5
 
 First run on the owner's Linux laptop, and the first run of **editor 1.1**. The Windows machine kept the earlier episode, so this is a fresh `20261227-chinchilla-12ce`, not a resume. Prompts: metadata 1, brief 2.1, plan 2.1, dialogue 2, editor 1.1, factcheck 2.
