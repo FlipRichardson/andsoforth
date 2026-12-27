@@ -228,3 +228,35 @@ the time "does it work?" arrives the result is not news. Either the key idea end
 on the **prediction** (the frontier says Gopher should have been 70 billion) and
 leaves the outcome open - Claude's preference, as it gives S6 a real question - or
 S6 stops asking whether it won and asks how convincingly and where it did not.
+
+## S7, does it work ("Corroboration and Caveats")
+
+**The best segment in the episode, confirmed by the owner ("its good"). Protect
+this pattern and replicate it.** Why it works: both hosts argue from the paper's
+own evidence, neither folds after one turn, and it resolves into a **scoped**
+agreement rather than a winner (the rule holds at practical budgets; how far past
+Gopher's scale to trust the extrapolation stays open). That is what an honest
+disagreement between two competent people looks like.
+
+- **A character trait works when it has content.** "Here's where I brake" / "My
+  brake stands" lands, where "Compared to what?" did not, because it is attached
+  to a real objection. The traits are not the problem; firing them at nothing is.
+- **The paper's best evidence is buried in S7.3.** They trained both candidates at
+  a fixed budget: the 2.86B model their method predicted beat the 4.68B that
+  Kaplan's exponents would have picked. That is a direct experimental refutation
+  of the rival method - the claim actually in dispute - and it arrives as an
+  answer to a passing question. **It should be the headline of "does it work?",
+  with the benchmark table as supporting detail.**
+- **The segment resolves and then adds a footnote.** S7.8 is the real ending (the
+  scoped agreement); S7.9 bolts on an optimiser quirk, opening with "while we're
+  listing caveats", which announces that the segment has become a list.
+- **Humour is still thin** (second run with this finding). S7.9's "Late, but
+  better" is the planned light moment; S6's never appeared. Banter is `playful`,
+  which asks for two to four.
+
+### Decided: how a segment ends
+
+**A segment ends on the line that earns the next one.** SPEC has no rule about
+segment endings, and every segment's weakest line is its last: S2 ends by
+re-asking its own opening question, S6 ends with the verdict that should have
+opened it, S7 ends after its real ending.
