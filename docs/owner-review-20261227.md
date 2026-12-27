@@ -30,3 +30,39 @@ makes him aware of a question, which is not the same thing.
 - The question is asked three times in four turns (S1.1, S1.2, S1.4) and S1.2
   restates S1.1 almost word for word, including "for a fixed budget" in both. In
   the tightest twenty seconds of the episode, one of the three does the work.
+
+## S2, problem ("Two Knobs, One Budget")
+
+- **The greeting is right as it is.** It reads like a podcast intro: show, both
+  hosts, year, authors, institution, topic. Keep it.
+- **The segment must not close on its own opening question.** S2.4 asks the
+  research question, S2.13 restates it and S2.14 asks it again as the last line,
+  after the cold open already asked it three times: six askings in about ninety
+  seconds with no answer. A segment ends on something that pulls the listener
+  into the next one.
+- **A prediction needs air, and a tease instead of an answer.** Nora commits ("My
+  gut says bigger model", S2.7) and Theo gives Kaplan's numbers in the very next
+  turn, so the commitment is buried and nothing is revealed as wrong yet. The
+  owner's wording: invite thinking, or say something interesting rather than
+  answering directly, e.g. *"the paper hints it is rather different, more of a
+  combination"*. The answer comes later, where it is worked out.
+- **Second pet phrase without a referent** (after Theo's in S1): Nora's "No, no,
+  but listen." prefaces S2.11, which then agrees with Theo's point and expands it.
+  The owner: the point itself is fine, adding the phrase for the sake of it is not.
+  Two of two pet phrases in this episode are decoration, so this is a pattern.
+
+### Decided: what "lead" means (owner, 2026-12-27, may be revisited)
+
+**Leading a segment means guiding the conversation towards the segment's aim, not
+speaking the most words.** If the lead only steers at a few points and the result
+is a good narrative, that is fine.
+
+- The swapped feel (Theo giving the formal setup, Nora the naive gut answer) does
+  **not** bother the owner: both hosts are scientists and may think alike; the
+  character cards are not a cage.
+- The `talk_share` finding on S2 (Theo leads but speaks 46 %) is **not critical**
+  and must not become a hard rule.
+- Consequence for the code: `checks.py` reads `lead` as 55 to 65 % of the words
+  (margin 50 to 70). That encodes the wrong definition. Loosen it a long way or
+  drop the per-segment part, keeping only the episode-level balance between the
+  two hosts. SPEC section 4.2 ("leading host") should say what lead means.
