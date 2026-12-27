@@ -149,14 +149,23 @@ JSON with:
   | Part | Question | Share |
   |---|---|---|
   | Cold open (before jingle and greeting) | What is puzzling here? | about 3 % |
-  | The problem | Why is this hard? | about 15 % |
-  | The key idea | How do they solve it? (largest segment) | about 35 % |
-  | Does it work? | Do the results hold up? | about 20 % |
-  | So what? | What does it mean? | about 17 % |
+  | The problem | Why is this hard? | about 13 % |
+  | The key idea | How do they solve it? (three layers, the largest part) | about 45 % |
+  | Does it work? | Do the results hold up? | about 17 % |
+  | So what? | What does it mean? | about 12 % |
   | Wrap-up | What stays? Callback to the cold open, outro "…and so on, and so forth." | about 10 % |
+
+  The key idea went from 35 % to 45 % on 2026-12-27 (round 3 of the iteration
+  loop, `docs/iteration-log.md`). Split over build, stress and land, 35 % left
+  the build layer at 18 % of the episode, less than the single key-idea segment
+  had in the script the owner judged too fast. The words come from `problem`,
+  `does_it_work` and `so_what`, which his review licenses: "if one result is
+  missing or too fast we would rather accept this". The build layer also keeps
+  at least two fifths of the key idea's words, checked in code.
 
 - Per segment: goal, key points (fact IDs), **word budget** (150 words per minute), leading host, source references, planned moments.
 - **Leading means guiding the conversation towards the segment's aim, not speaking the most words** (owner, 2026-12-27). If the lead only steers at a few points and the narrative is better for it, that is correct. Talk share is a weak warning, never a rule.
+- **A worked mini example says its own numbers.** The segment that carries one lists that example's numbers in `spoken_numbers` beside the paper's, up to seven instead of three, and is exempt from the number-density and `unplanned_number` checks: arithmetic the listener follows by ear is number-dense on purpose and produces intermediate results nobody can list in advance. Round 2 of the loop had the example dropped entirely because its numbers were unsayable, which left only its conclusion, the one part that teaches nothing.
 - **Required moments per episode:** a hook in the cold open, "the one thing to remember" (hinted at, worked out, repeated in other words at the end), a prediction moment, at least one analogy and where it breaks, a worked mini example, a real point of disagreement, an interim summary after the hardest part, 2 to 4 light moments.
 - Cold open: 2 to 4 turns, 20 to 40 seconds, varying type (surprising result, everyday situation, Theo's skepticism, a question to the other host, callback to an earlier episode). Never gives away the answer.
 - At most one callback to the show memory per episode, and only if it fits naturally. (Until the show memory exists, milestone 5: none, and the cold-open type "callback to an earlier episode" is not offered.)
