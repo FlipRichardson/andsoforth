@@ -48,6 +48,8 @@ def test_a_prompt_rule_reaches_the_model():
                        ("dialogue", "Say what is equal, exactly"),
                        ("dialogue", "A memorable rule still has to be true"),
                        ("dialogue", "character cards and nothing else"),
+                       ("plan", "claim is structural rather than numerical"),
+                       ("plan", "picture comes before the thing it explains"),
                        ("factcheck", "optimality claim says precisely what is equal")]:
         text = (PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
         body = text.split("=== system ===", 1)[1]

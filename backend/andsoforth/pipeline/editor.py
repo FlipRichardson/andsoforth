@@ -95,6 +95,8 @@ def run(ctx: RunContext) -> None:
 
     findings = check_script(draft.segments, cfg, signoff=plan.signoff_by,
                             spoken={s.id: s.spoken_numbers for s in plan.segments},
+                            argues_in=next((s.id for s in plan.segments
+                                             for m in s.moments if m.kind == "disagreement"), None),
                             worked={s.id for s in plan.segments
                                     if any(m.kind == "mini_example" for m in s.moments)})
     ranges = {seg.id: (round(seg.word_budget * length.editor_min_ratio),

@@ -254,3 +254,23 @@ def test_two_stock_phrases_in_a_row():
                                 "two stock phrases in a row are two habits talking, not two people")
     s[1].turns[2].text = FILL + "."
     assert not [f for f in check_script(s, CONFIG, signoff="nora") if "two habits talking" in f.message]
+
+
+def test_a_disagreement_marker_where_nothing_is_contradicted():
+    """Six rounds running, the habit landed where no one was being argued with. On
+    Attention it was the second turn of the episode, answering a factual setup."""
+    s = clean_script()
+    s[0].turns[0].text = "To translate a sentence you had to process it one word at a time."
+    s[0].turns[1].text = "No, no, but listen. A paper claims attention alone is enough."
+    s[0].turns[1].speaker = "nora"
+    found = [f for f in check_script(s, CONFIG, signoff="nora", argues_in="S2")
+             if "being contradicted here" in f.message]
+    assert [f.where for f in found] == ["S1.2"]      # the cold open is not exempt
+    assert found[0].message == ("'No, no, but listen.' is how Nora disagrees, but the disagreement "
+                                "is planned for S2: is anything being contradicted here?")
+    # In the segment the plan gives the disagreement to, it is doing its job.
+    assert not [f for f in check_script(s, CONFIG, signoff="nora", argues_in="S1")
+                if "being contradicted here" in f.message]
+    # Without a planned disagreement the rule stays quiet.
+    assert not [f for f in check_script(s, CONFIG, signoff="nora")
+                if "being contradicted here" in f.message]

@@ -137,6 +137,10 @@ def spent_prediction(plan: PlanFile) -> list[str]:
     return found
 
 
+def _is_year(n: str) -> bool:
+    return n.isdigit() and len(n) == 4 and n.startswith(("19", "20"))
+
+
 def unspoken_baseline(plan: PlanFile) -> list[str]:
     """Round 4: the episode turned on being "smaller than Gopher" and never said how
     big Gopher is, so its payoff compared to a number the listener was never given.
@@ -145,9 +149,10 @@ def unspoken_baseline(plan: PlanFile) -> list[str]:
     found = []
     for seg in plan.segments:
         for m in seg.moments:
-            if m.kind not in ("prediction", "hook"):
+            if m.kind != "prediction":    # a hook's numbers are atmosphere, not a baseline
                 continue
-            missing = sorted({n.lower() for n in numbers_in(m.description)} - spoken)
+            missing = sorted(n.lower() for n in numbers_in(m.description)
+                             if n.lower() not in spoken and not _is_year(n))
             if missing:
                 found.append(f"{seg.id}'s {m.kind} compares against {', '.join(missing)}, which no "
                              f"segment speaks: the listener never hears the number it is measured against")
@@ -381,6 +386,8 @@ def _script_checks(ws: Workspace) -> list[str]:
     plan = load_plan(ws.plan)
     found = check_script(d.segments, get_config(), signoff=plan.signoff_by,
                          spoken={s.id: s.spoken_numbers for s in plan.segments},
+                         argues_in=next((s.id for s in plan.segments
+                                          for m in s.moments if m.kind == "disagreement"), None),
                          worked={s.id for s in plan.segments
                                  if any(m.kind == "mini_example" for m in s.moments)})
     note = ("The editor (step 4) gets these as input." if label.startswith("dialogue")

@@ -103,8 +103,11 @@ def _snippet(text: str, n: int = 60) -> str:
 
 def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
                  spoken: dict[str, list[str]] | None = None,
-                 worked: set[str] | None = None) -> list[Finding]:
+                 worked: set[str] | None = None,
+                 argues_in: str | None = None) -> list[Finding]:
     """`spoken`: the numbers the plan means each segment to say out loud, by segment id.
+    `argues_in`: the segment the plan gives the disagreement to. A host's disagreement
+    marker said anywhere else is usually decoration (six rounds running).
     `worked`: segments carrying a mini_example. Arithmetic the listener follows by ear
     produces intermediate results nobody can list in advance, and it is number-dense on
     purpose, so those two rules do not apply there (round 3 of the iteration loop)."""
@@ -234,6 +237,21 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str,
             add("repeated_fact", "episode", f"{fid} in {len(by_seg)} segments ({places}): say it once and "
                                             f"refer back elsewhere, unless this is the same idea taught "
                                             f"in another register (image, then arithmetic, then rule)")
+
+    # A disagreement marker where nothing is being disagreed with. Code cannot see
+    # whether a turn contradicts the one before it, but it can see whether the episode
+    # means to argue here at all: on Attention, "No, no, but listen." was the second
+    # turn of the episode, answering a plain factual setup. The cold open is not
+    # exempt: that is where this went wrong.
+    if argues_in:
+        for owner, phrase, rx in pet:
+            if not phrase.rstrip().endswith(("?", "!")) and "listen" not in phrase.lower():
+                continue
+            for w, seg, tn in all_turns:
+                if rx.search(tn.text) and seg.id != argues_in:
+                    add("pet_phrase", w, f"{phrase!r} is how {names.get(owner, owner)} disagrees, but "
+                                         f"the disagreement is planned for {argues_in}: is anything "
+                                         f"being contradicted here?")
 
     # Two stock phrases in consecutive turns: round 5 opened the key-idea segment
     # with "Compared to what?" answered by "No, no, but listen.", which is two

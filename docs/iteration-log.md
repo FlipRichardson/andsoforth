@@ -270,3 +270,61 @@ New in round 5:
 the segment's title and its derivation -- and plan 2.8 and dialogue 3.4, which
 correct it, have not run. Round 6 is the first clean test of plan 2.9 and
 dialogue 3.5 together, on an episode created after the 45 % arc change.
+
+## Attention Is All You Need (plan 2.9 / dialogue 3.5, 45 % arc)
+
+The first run on a second paper, and the first clean test of the current
+prompts. Both changes took effect and are recorded in the episode's
+`prompt_versions.json`; the key idea got 1010 of 2250 words, 44.9 %.
+
+**Spend:** 8 calls, 156,703 in (73,728 cached), 94,066 out (78,538 reasoning),
+13 minutes, plus 15 OCR pages.
+
+**What held.** The cold open has no spoken numbers and ends on a question. The
+architecture's own numbers -- six layers, dimension 512, 512 to 2048, eight
+heads -- are in the key points and stayed out of `spoken_numbers`, and the
+script duly said "the same fixed dimension" and "a wider inner dimension"
+instead. The scaling by the square root of the key dimension is explained with
+its actual reason (large dot products push the softmax into small gradients).
+And plan 2.8's rule produced, on its first outing, exactly the sentence it was
+written for:
+
+> NORA: There it is: nine versus one. That gap is the constant path length
+> claim standing in the arithmetic. **The toy compares path length only, not
+> translation quality.**
+
+**What broke, and Chinchilla could never have shown it.** The build layer came
+out as a parts list. Eleven key points, eight of them architecture components in
+the order the paper presents them -- encoder stack, query-key-value, the
+scaling, multi-head, the decoder mask, the feed-forward block, residuals, layer
+norm, positional encodings. Every one true; none of it an argument. The actual
+claim (any two positions connect in constant path length) is stated at turn one
+and not returned to until turn fourteen.
+
+The cause is in the plan, as usual, and it is a gap in the prompt rather than a
+slip: with a quantitative paper "derive the mechanism" has an obvious spine to
+follow, and with a structural one it has none, so the parts list fills the
+space. **plan 2.10: where the claim is structural, the derivation is still an
+argument** -- what the old way costs, what breaks without the new part, what the
+alternative would have to do instead. A component earns a key point only if the
+claim fails without it.
+
+Second, the plan put the mini example and the search-engine analogy at key
+points nine and ten, so the picture that makes query, key and value mean
+anything arrived fourteen turns after they were introduced. **plan 2.10: within
+a segment, the image leads** -- the companion of the existing rule against
+reaching forward to a later segment's image.
+
+**The persistent one, now six rounds running.** "No, no, but listen." was the
+*second turn of the episode*, answering a plain factual setup that contradicts
+nothing. Every existing pet-phrase rule passed it: said once, by its owner, not
+after her own turn, not self-answered, not beside another stock phrase. Code
+cannot see whether a turn contradicts the one before it, but it can see whether
+the episode means to argue in that segment at all, and the plan says the
+disagreement belongs to S6. A disagreement marker outside the segment the plan
+gives the disagreement to is now a finding, cold open included, since that is
+where it went wrong.
+
+Also fixed: `unspoken_baseline` reported "S1's hook compares against 2017,
+three", which are a publication year and a turn count. It now looks at
+`prediction` moments only and ignores years.

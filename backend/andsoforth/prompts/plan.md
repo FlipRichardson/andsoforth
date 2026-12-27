@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2.9 (2026-12-27).
+Version 2.10 (2026-12-27).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -14,6 +14,20 @@ place, fact IDs, total length, cold-open length, segment count, minimum
 segment length, and the one thing to remember: at most 25 words, no
 dashes) and sends violations back. There is no show memory and no
 archive yet (milestone 5), so: no callbacks to earlier episodes.
+
+Changes in version 2.10, from the first run on a second paper (Attention Is All
+You Need), which failed in a way Chinchilla could not show:
+- **"Rebuild it" is not "list its parts".** The build layer came out as eleven
+  key points, eight of them architecture components in the order the paper
+  presents them: encoder stack, query-key-value, the scaling, multi-head, the
+  decoder mask, the feed-forward block, residuals, layer norm, positional
+  encodings. All true, none of it an argument. With a quantitative paper
+  "derive the mechanism" has an obvious spine to follow; with a structural one
+  it has none, and the parts list is what fills the space.
+- **The analogy and the worked example come before the abstraction, not after
+  it.** The plan put both at key points nine and ten, so the search-engine
+  picture that makes query, key and value mean anything arrived fourteen turns
+  after they were introduced.
 
 Changes in version 2.9, from round 5:
 - **A memorable rule still has to be true.** Round 5 said "double the pan,
@@ -166,6 +180,7 @@ How to tell the story:
   - **build**: the mechanism derived so that the listener could rebuild it. **Write the reason into the key points, in words, and state it exactly.** Where the paper's optimum comes from setting a derivative to zero, what the optimum equalises is the *gain from the last unit* spent on each side, which is not the same as the two quantities being equal, and a key point that says they are equal is false wherever the exponents differ. Say why the balance must hold: what you would do if they did not, and why doing it would leave you better off, so that the balance is the only place left to stand. A worked example makes that reason visible and never stands in for it - a listener who can follow the arithmetic and cannot state the reason has been shown a table. Concrete before abstract. An analogy that carries the argument rather than decorating it, and the point where it breaks, chosen so that the break teaches something about the method. Numbers last, as confirmation. **This segment has the largest word budget in the episode** - give it the room and take it from the results and the "so what".
   - **stress**: the same idea under stress, which is what makes a second pass deeper instead of merely longer. The objection a sharp listener now has; or the historical wrong answer and why it was wrong; or the equation perturbed - what would change if this exponent were twice as large? If the old belief was wrong only because two measured numbers happen to be close, say so: that is what makes those numbers worth hearing.
   - **land**: the mechanism applied to one concrete case, ending on the prediction it makes. Not the outcome - whether the prediction held is what the "does it work" part answers.
+  - **Where the claim is structural rather than numerical, the derivation is still an argument.** A mechanism with no equation to solve is derived by saying what the old way costs, what breaks without the new part, and what the alternative would have to do instead - not by naming the components in the paper's order. A component earns a key point only if the claim fails without it; the rest belong to the segment that reports, or nowhere. "The listener can rebuild it" means they can say why it must have this shape, not that they can recite its parts.
   - **The build layer states the claim; the stress layer tests it.** Write the perturbation, the objection or the failure case into the stress layer's goal only. Put into both and the script says it twice in near-identical words, the second telling has nothing left to resolve, and the stress layer turns into a recap.
   - **Corroboration is not part of the key idea.** How many independent methods agree, and what they are called, goes in the segment that reports results. Neither the build layer nor the stress layer names them: in the build layer it replaces the derivation, and in the stress layer it answers an objection with an appeal to authority.
 - **Depth means resolving a tension, not adding facts.** More methods, more precision and more corroboration are detail, not depth. When the paper reaches its result in several ways, pick the clearest for the explanation and give the others one sentence ("two other methods land in the same place"). Never a segment each.
@@ -177,6 +192,7 @@ How to tell the story:
 How to handle numbers:
 - A listener cannot scroll back. List in `spoken_numbers` the numbers that are actually said in the segment, at most three, written as they are spoken. Everything else stays in the key points for reference and in the show notes. Round where exactness does not matter ("about four times as many tokens"); keep the exact value in the fact.
 - **A toy may not assume what it is sent to show.** Choose the toy's numbers so that the claim has to come out of the arithmetic rather than out of the setup: a toy with both exponents at one half cannot demonstrate that the exponents being close is what makes equal scaling work, because it has granted itself exactly that. Where the toy has to grant itself something to stay followable by ear, say so in the description, so the script can say it too.
+- **The picture comes before the thing it explains.** Order the key points so that the analogy and the worked example arrive with, or before, the abstraction they are there to carry. An image placed after the jargon it was meant to unlock is decoration: by then the listener has either guessed or given up. This is the companion of the rule against reaching forward to a later segment's image - within a segment, the image leads.
 - **A worked example ends by pointing at itself.** Say in the description what the listener is to notice in the result, not only which cases to compute: where the balanced case wins, say that its two error terms came out equal, because that is the claim standing there in the arithmetic.
 - **A worked example's own numbers are spoken numbers.** Where a segment carries a mini_example, list the numbers that example works with in `spoken_numbers` too, beside the paper's: a toy calculation whose arithmetic may not be said out loud cannot be worked, and the writer will keep only its conclusion, which is the one part that teaches nothing.
 - **A number the explanation turns on is always spoken.** Where a key point argues *because this value is such and such*, that value belongs in `spoken_numbers`, and it has first claim on the segment's three. A segment whose mechanism rests on a number that nobody says is a segment the listener cannot check.
