@@ -260,3 +260,22 @@ disagreement between two competent people looks like.
 segment endings, and every segment's weakest line is its last: S2 ends by
 re-asking its own opening question, S6 ends with the verdict that should have
 opened it, S7 ends after its real ending.
+
+## S8, so what ("What Builders Should Do")
+
+**The owner's verdict: the section is ok.** The points below are valid but not a
+priority; do not redesign this segment. The real problem attached to S8 is the
+budget it was given, which is the plan's doing, not the segment's.
+
+- **It opens exactly right, and it is the only segment that does.** S8.1 asks "so
+  what actually changes for someone building with a fixed budget?" and answers it
+  in the same turn. Keep this as the model for reporting segments.
+- It then runs four unrelated "so whats" in a row (frontier choice, serving cost,
+  operational details, toxicity), which is a checklist rather than a point. The
+  plan's goal field asked for exactly that list.
+- Four of thirteen turns are recap (S8.3, S8.5, S8.7, S8.10). The callbacks are
+  good craft in themselves, but a segment largely built from them goes nowhere new.
+- S8.12 recites toxicity means by ear (0.087 against 0.081) one turn after the
+  fact check had made S8.11 say "negligible differences". Fails the number rule.
+- **The budget inversion, in one line:** this segment got 370 words and is largely
+  recap and side detail; the mechanism got 236. Plan budgets were 382 and 260.
