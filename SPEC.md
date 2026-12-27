@@ -83,6 +83,48 @@ The pipeline separates "what is said" (brief, plan) from "how it is said" (dialo
 | 7 | Voicing and publishing | performance version, plan | `07_render/`, `episode.mp3`, `chapters.json`, `transcript.vtt/.srt`, `shownotes.md/.html`, feed entry |
 | 8 | Follow-up | episode, script | archive entry (DB), proposals for the show memory |
 
+### How an episode is built (owner's review of 2026-12-27, `docs/owner-review-20261227.md`)
+
+These rules come from reading the first complete script end to end. They outrank
+the style rules below when the two collide.
+
+- **The core explanation outranks coverage.** When the budget is tight, the
+  mechanism wins. A missing or rushed *result* is acceptable; a core idea that is
+  not explained well is not. The goal is that the listener understands the paper.
+- **The episode withholds its answer; every segment answers its own question at
+  once.** A segment that reports (does it work, so what) opens with its verdict and
+  then works out the nuances - the topic sentence of expository writing. A segment
+  that *explains* must not: a derivation needs the listener holding a question, and
+  announcing the conclusion first turns every turn into an assertion.
+- **Depth means resolving a tension, not adding facts.** A second pass over an idea
+  earns its place only if it answers an objection the first pass provoked, makes an
+  asserted step feel necessary, or shows the idea under stress. More detail, more
+  precision and more corroborating methods are not depth.
+- **The key idea runs in three layers:** *build* (the mechanism as a derivation,
+  concrete before abstract, with an analogy that carries the argument and a break
+  that teaches; numbers last, as confirmation), *stress* (the objection, the
+  historical wrong answer, or a perturbed equation - what would change if this
+  number were different?), *land* (the concrete payoff, with a beat on the
+  surprise). The build segment carries the largest word budget in the episode.
+- **Re-saying one idea in another register is explanation, not repetition.** The
+  "each thing said once" rule applies to claims, not to teaching the same idea as
+  an image, then as arithmetic, then as a rule.
+- **A number earns its place if it licenses a conclusion the sentence without it
+  would not.** "Sixty-seven point six against sixty" fails, because "it won
+  clearly" says the same. "Fifty-one of fifty-seven tasks" passes: that is breadth.
+  "Forecasters expected this by mid-2023" passes: it converts a score into
+  eighteen months. Scoreboards belong in the show notes, which are a study sheet.
+- **A segment ends on the line that earns the next one.** Not on its own opening
+  question, not on a verdict that should have opened it, and not on a footnote
+  after the real ending.
+- **A character trait is used where it does work, never as decoration.** Theo's
+  "Compared to what?" needs a comparative claim to challenge; Nora's "No, no, but
+  listen." needs something to contradict. Fired into an empty slot they are tics,
+  and the code cannot catch it.
+- **A host may hold the floor** for two or three consecutive turns while
+  explaining something. The turn length limit is about spoken lines, not about how
+  long one person may reason (see step 6).
+
 ### Step 0: Preparation
 - Convert the PDF to Markdown with Mistral OCR. The raw OCR response is saved first (`00_source/<n>_ocr.json`), since it is a paid result. Use block types and headings to split it into **main text, appendix and references**. Nothing is deleted.
 - **Split rule:** a references heading (also numbered or bold, e.g. "7 References", "**Bibliography**") starts the references; a heading "Appendix …" or "Supplementary …" starts the appendix; after the references, any new heading starts the appendix (lettered sections like "A Training details"). `00_source/<n>.md` holds the three parts in the order main, appendix, references, separated by `<!-- andsoforth:part … -->` lines, with `<!-- page N -->` markers for locating facts. `00_meta.json` lists the detected headings and their part, so a wrong split is easy to see.
@@ -114,6 +156,7 @@ JSON with:
   | Wrap-up | What stays? Callback to the cold open, outro "…and so on, and so forth." | about 10 % |
 
 - Per segment: goal, key points (fact IDs), **word budget** (150 words per minute), leading host, source references, planned moments.
+- **Leading means guiding the conversation towards the segment's aim, not speaking the most words** (owner, 2026-12-27). If the lead only steers at a few points and the narrative is better for it, that is correct. Talk share is a weak warning, never a rule.
 - **Required moments per episode:** a hook in the cold open, "the one thing to remember" (hinted at, worked out, repeated in other words at the end), a prediction moment, at least one analogy and where it breaks, a worked mini example, a real point of disagreement, an interim summary after the hardest part, 2 to 4 light moments.
 - Cold open: 2 to 4 turns, 20 to 40 seconds, varying type (surprising result, everyday situation, Theo's skepticism, a question to the other host, callback to an earlier episode). Never gives away the answer.
 - At most one callback to the show memory per episode, and only if it fits naturally. (Until the show memory exists, milestone 5: none, and the cold-open type "callback to an earlier episode" is not offered.)
@@ -167,7 +210,7 @@ One call with paper (main text and appendix), brief and the edited script with t
 - **Prompts as versioned files** in `backend/andsoforth/prompts/`. Context in XML tags (`<paper>`, `<brief>`, `<plan>`, `<dialogue_so_far>`).
 - **Length:** standard 15 minutes; the plan may deviate by ±30 % depending on the paper. A segment below 70 % or above about 130 % of its word budget is requested again, **once**, with the measured word count in the request. If the retry is still outside the range, it is kept and noted in `review.md`. The editor (step 4) holds each segment to 90 to 115 % of its budget, with the same single retry.
 - **Temperature per step** as in section 4; model per step in the configuration.
-- **Checks in code** (no LLM): valid speakers, maximum turn length, no stage directions ("she said thoughtfully"), no brackets except Voxtral tags, no Markdown, no emojis, a list of banned phrases (including "delve", "fascinating", "game-changer", "Welcome back", "Great question"), pet phrases at most once per episode, the sign-off "and so on, and so forth" exactly once and only in the last turn, talk share per segment about 55 to 65 % for the leading host and ±10 % over the episode. Also from the listening tests: no one-word sentence with a full stop at the start of a turn, no ellipses. Added in milestone 1: no em or en dashes, no digits (numbers are spelled out), at most two numbers per turn and about two per hundred words in a segment (numbers by ear, from the plan review). Talk share is checked with a margin (lead 50 to 70 % in segments of at least 150 words, each host 40 to 60 % of the episode); pet phrases also only by their owner. Also added in milestone 1: the same fact ID in two or more body segments (cold open and wrap-up excluded), and a host asking three or more questions in a row within a segment (an interview, not a conversation), as input for the editor. Turns are addressed as `S3.4` (segment S3, fourth turn). The checks run after steps 3, 4 and 5. They do **not** block: their findings go to the editor (step 4) as input and the remaining ones into `review.md`.
+- **Checks in code** (no LLM): valid speakers, maximum turn length (`show.yaml`, raised from 35 to 70 words on 2026-12-27: the 35-word rule is the only performance rule in `docs/tuning-log.md` with no listening test behind it, and it describes spoken *lines*, which step 6 produces by splitting long turns), no stage directions ("she said thoughtfully"), no brackets except Voxtral tags, no Markdown, no emojis, a list of banned phrases (including "delve", "fascinating", "game-changer", "Welcome back", "Great question"), pet phrases at most once per episode, the sign-off "and so on, and so forth" exactly once and only in the last turn, talk share over the episode (each host 40 to 60 %); **no per-segment talk-share rule** since 2026-12-27, because leading is not talking. Also from the listening tests: no one-word sentence with a full stop at the start of a turn, no ellipses. Added in milestone 1: no em or en dashes, no digits (numbers are spelled out), at most two numbers per turn and about two per hundred words in a segment (numbers by ear, from the plan review). Pet phrases also only by their owner. Also added in milestone 1: the same fact ID in two or more body segments (cold open and wrap-up excluded), and a host asking three or more questions in a row within a segment (an interview, not a conversation), as input for the editor. Turns are addressed as `S3.4` (segment S3, fourth turn). The checks run after steps 3, 4 and 5. They do **not** block: their findings go to the editor (step 4) as input and the remaining ones into `review.md`.
 
 **Three levels of steering:**
 

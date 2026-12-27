@@ -9,7 +9,11 @@ catchphrase: "and so on, and so forth"
 
 hosts: [nora, theo]
 words_per_minute: 150
-max_turn_words: 35
+# 70 since 2026-12-27. The old 35 is the only rule in docs/tuning-log.md's
+# performance list with no listening test behind it, and it describes spoken
+# lines, which step 6 makes by splitting long turns. A host must be able to
+# hold a thought together while explaining. Confirm in milestone 2's test.
+max_turn_words: 70
 
 # Rules every script-writing step gets (steps 3 to 5). The listening-test
 # rules from docs/tuning-log.md already apply when writing.

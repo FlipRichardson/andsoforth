@@ -16,14 +16,13 @@ from .dialogue import SegmentText, ends_with_catchphrase
 
 # Talk share: the lead carries about 55 to 65 % of a segment (checked with a
 # margin, short segments are noisy); over the episode each host 50 +- 10 %.
-LEAD_SHARE = (0.5, 0.7)
 EPISODE_SHARE = (0.4, 0.6)
-LEAD_SHARE_MIN_WORDS = 150   # below this, a segment's share says little (cold open)
 # Numbers by ear (from the plan review): at most two per turn, and about two
 # per hundred words in a segment.
 MAX_NUMBERS_PER_TURN = 2
 MAX_NUMBERS_PER_100_WORDS = 2.0
 MAX_QUESTION_RUN = 2         # a host's own turns in a segment that are questions, one after another
+MAX_FLOOR_TURNS = 3          # consecutive turns by one host: holding the floor while explaining is fine
 
 VOXTRAL_TAG = re.compile(r"\[(?:emotion|pace)=[a-z_]+\]|\[(?:uh|um|sigh|breath|laugh)\]")
 BRACKETS = re.compile(r"[()\[\]{}]")
@@ -122,10 +121,15 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
             add("numbers_per_turn", where, f"{len(nums)} numbers in one turn ({'; '.join(nums)}): "
                                            f"let each one land")
 
-    # the same host twice in a row reads like a split turn (step 6 splits long turns itself)
+    # A host may hold the floor while explaining something (SPEC, owner's review 2026-12-27): this
+    # check used to flag every pair of consecutive turns, which is why no explanation in the first
+    # episode was ever carried by one person. Only a long monologue is a problem now.
+    run = [all_turns[0][0]] if all_turns else []
     for (_w1, _s1, a), (w2, _s2, b) in zip(all_turns, all_turns[1:]):
-        if a.speaker == b.speaker:
-            add("same_speaker", w2, f"{names.get(b.speaker, b.speaker)} speaks twice in a row")
+        run = run + [w2] if a.speaker == b.speaker else [w2]
+        if len(run) == MAX_FLOOR_TURNS + 1:
+            add("same_speaker", run[0], f"{names.get(b.speaker, b.speaker)} speaks {len(run)} turns in a row "
+                                        f"({run[0]} onwards): holding the floor is fine, a monologue is not")
 
     # the greeting after the jingle names the show (first segment after the cold open)
     body = [s for s in segments if s.part != "cold_open"]
@@ -182,7 +186,8 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
         if len(by_seg) > 1:
             places = "; ".join(", ".join(w) for w in by_seg.values())
             add("repeated_fact", "episode", f"{fid} in {len(by_seg)} segments ({places}): say it once and "
-                                            f"refer back elsewhere")
+                                            f"refer back elsewhere, unless this is the same idea taught "
+                                            f"in another register (image, then arithmetic, then rule)")
 
     # talk share and number density per segment, talk share per episode
     totals = dict.fromkeys(hosts, 0)
@@ -194,11 +199,6 @@ def check_script(segments: Sequence[SegmentText], config: Config, signoff: str) 
         seg_total = sum(words.values())
         for h in hosts:
             totals[h] += words[h]
-        if seg_total >= LEAD_SHARE_MIN_WORDS and s.part != "cold_open":
-            share = words.get(s.lead, 0) / seg_total
-            if not LEAD_SHARE[0] <= share <= LEAD_SHARE[1]:
-                add("talk_share", s.id, f"{names[s.lead]} leads but speaks {share:.0%} of the words "
-                                        f"(about 55 to 65 %)")
         nums = [n for t in s.turns for n in numbers_in(t.text)]
         if len(nums) > max(MAX_NUMBERS_PER_TURN, MAX_NUMBERS_PER_100_WORDS * seg_total / 100):
             add("numbers", s.id, f"{len(nums)} numbers in {seg_total} words; by ear, about "

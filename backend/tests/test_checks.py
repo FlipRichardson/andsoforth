@@ -53,7 +53,7 @@ def test_each_rule_fires():
     s = clean_script()
     s[1].turns[0].text = "So. We delve into it... with 70 billion parameters — and (quietly) **this**."
     s[1].turns[1].text = "she laughs. Compared to what? " + FILL
-    s[1].turns[2].text = "Compared to what? Two, three, four and five of them. " + " ".join(["word"] * 30)
+    s[1].turns[2].text = "Compared to what? Two, three, four and five of them. " + " ".join(["word"] * 70)
     s[1].turns[3].text = "No, no, but listen. And so on, and so forth, that is it."
     found = check_script(s, CONFIG, signoff="nora")
     assert set(rules(found)) >= {"banned_phrase", "brackets", "dash", "digits", "ellipsis", "markdown",
@@ -67,23 +67,38 @@ def test_each_rule_fires():
 
 
 def test_sign_off_and_talk_share():
+    """Talk share is an episode-level warning only. Leading a segment means guiding the
+    conversation towards its aim, not speaking the most words (owner, 2026-12-27)."""
     s = clean_script()
     s[2].turns[-1].speaker = "theo"
     for t in s[1].turns:
-        t.speaker = "nora"  # Theo leads S2 but says nothing
+        t.speaker = "nora"  # Theo leads S2 but says nothing: no longer a finding
     found = check_script(s, CONFIG, signoff="nora")
     assert ("sign_off", "S3.3") in {(f.rule, f.where) for f in found}
-    talk = [f.message for f in found if f.rule == "talk_share"]
-    assert any("Theo leads but speaks 0%" in m for m in talk)
-    assert any("Nora speaks" in m and "of the episode" in m for m in talk)
+    talk = [f for f in found if f.rule == "talk_share"]
+    assert all(f.where == "episode" for f in talk), "no per-segment talk-share rule"
+    # both hosts are out of range when one of them says everything
+    assert {f.message.split()[0] for f in talk} == {"Nora", "Theo"}
+    assert all("of the episode" in f.message for f in talk)
 
 
-def test_same_speaker_and_greeting():
+def test_holding_the_floor_and_greeting():
+    """A host may carry an explanation over two or three turns (SPEC, 2026-12-27); the old
+    check flagged every consecutive pair, which is why nobody ever explained anything."""
     s = clean_script()
     s[1].turns[0].text = FILL
-    s[1].turns[1].speaker = "theo"
+    s[1].turns[1].speaker = s[1].turns[0].speaker        # two in a row: fine
     found = {(f.rule, f.where) for f in check_script(s, CONFIG, signoff="nora")}
-    assert ("same_speaker", "S2.2") in found and ("greeting", "S2.1") in found
+    assert not any(rule == "same_speaker" for rule, _ in found)
+    assert ("greeting", "S2.1") in found
+
+    s[1].turns[2].speaker = s[1].turns[0].speaker        # three: still fine
+    assert not any(f.rule == "same_speaker" for f in check_script(s, CONFIG, signoff="nora"))
+
+    s[1].turns[3].speaker = s[1].turns[0].speaker        # four in a row is a monologue
+    found = {(f.rule, f.where): f.message for f in check_script(s, CONFIG, signoff="nora")}
+    assert ("same_speaker", "S2.1") in found
+    assert "4 turns in a row" in found[("same_speaker", "S2.1")]
 
 
 def test_number_density():
@@ -106,7 +121,8 @@ def test_repeated_fact_across_body_segments():
     s[3].turns[0].fact_ids = ["F2"]          # wrap-up: not counted
     found = [f for f in check_script(s, CONFIG, signoff="nora") if f.rule == "repeated_fact"]
     assert [f.message for f in found] == [
-        "F1 in 2 segments (S2.3, S2.5; S2b.2): say it once and refer back elsewhere"]
+        "F1 in 2 segments (S2.3, S2.5; S2b.2): say it once and refer back elsewhere, unless this is "
+        "the same idea taught in another register (image, then arithmetic, then rule)"]
 
 
 def test_question_run():
