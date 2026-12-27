@@ -17,8 +17,9 @@ from ..config import Config
 from ..db import session_scope
 from ..llm import LlmClient, LlmLog
 from ..models import Episode, EpisodeStatus
+from ..prompting import version as prompt_version
 from .settings import EpisodeSettings
-from .workspace import Workspace, read_json
+from .workspace import Workspace, read_json, write_json
 
 FINAL_STEP = 5  # milestone 1: the script
 
@@ -135,6 +136,20 @@ def run_episode(
             lock_conn.commit()
 
 
+# Which prompt version wrote what is on disk. Prompts are code and change between
+# runs, so without this the record is lost (docs/iteration-log.md).
+STEP_PROMPTS = {0: ["metadata"], 1: ["brief"], 2: ["plan"], 3: ["dialogue"],
+                4: ["editor"], 5: ["factcheck"]}
+
+
+def _record_prompts(ws: Workspace, step: Step) -> None:
+    path = ws.root / "prompt_versions.json"
+    known = read_json(path) if path.exists() else {}
+    for name in STEP_PROMPTS.get(step.number, []):
+        known[name] = prompt_version(name)
+    write_json(path, known)
+
+
 def _run_locked(ws, settings, steps, all_steps, config, client, engine, from_step, to_step,
                 max_segments, say) -> None:
     # Reset across every step, not only the ones this run will reach: a plan
@@ -159,6 +174,7 @@ def _run_locked(ws, settings, steps, all_steps, config, client, engine, from_ste
             missing = [p for p in step.outputs(ws, settings) if not p.exists()]
             if missing:
                 raise RunError(f"step {step.number} finished without writing {[p.name for p in missing]}")
+            _record_prompts(ws, step)
             say(f"step {step.number} ({step.name}): done")
     except BaseException as exc:
         where = f"step {current.number} ({current.name})" if current else "setup"

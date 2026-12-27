@@ -165,3 +165,13 @@ def test_from_step_also_clears_steps_this_run_will_not_reach(episode, committed_
     root = tmp_path / "episodes" / episode
     _run(episode, d, tmp_path, committed_db, from_step=2, to_step=2)
     assert [p.name for p in sorted(root.glob("*.out"))] == ["0.out", "1.out", "2.out"]
+
+
+def test_the_prompt_versions_that_wrote_the_outputs_are_recorded(episode, committed_db, tmp_path):
+    """Prompts are code and change between rounds; without this the record is lost."""
+    import json
+    d = Dummy()
+    _run(episode, d, tmp_path, committed_db, to_step=2)
+    written = json.loads((tmp_path / "episodes" / episode / "prompt_versions.json").read_text())
+    assert sorted(written) == ["brief", "metadata", "plan"]      # steps 0 to 2 only
+    assert all(v[0].isdigit() for v in written.values()), written

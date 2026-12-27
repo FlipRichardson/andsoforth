@@ -1,5 +1,7 @@
 # metadata: bibliographic data of a source (step 0)
 
+Version 1 (2026-12-13).
+
 Reads title, authors, year and identifiers from the first pages of the OCR
 text. Temperature 0. The model must copy, not guess: anything not printed
 in the text is null. arXiv ID and DOI are cross-checked in code against a
