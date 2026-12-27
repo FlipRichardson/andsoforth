@@ -88,6 +88,20 @@ buys words, and the model bought breadth. Telling it to fill the budget and
 telling it to derive are two different instructions, and only the first was
 checkable.
 
+## A gotcha: the arc share is frozen per episode
+
+`episode.json` holds the resolved profile, and `SPEC.md` is explicit that a
+later change to `config/profiles.yaml` does not reach an episode that already
+exists. So the key-idea share going from 35 % to 45 % **has not been tested**:
+every round on `20261227-chinchilla-12ce` still plans against the 35 % it was
+created with, and `review.md` compares it against that same 35 %. The change
+takes effect on the next episode created, which will be BatchNorm or Attention
+in 1.12. Do not hand-edit an existing `episode.json` to test it sooner; that is
+the one thing the design is there to prevent.
+
+The accidental benefit is that rounds 4 and later isolate the prompt changes
+from the share change.
+
 ## The comprehension test
 
 From round 3 on, each round's draft also goes to a test reader: technically
