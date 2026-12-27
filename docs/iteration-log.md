@@ -88,6 +88,18 @@ buys words, and the model bought breadth. Telling it to fill the budget and
 telling it to derive are two different instructions, and only the first was
 checkable.
 
+## The comprehension test
+
+From round 3 on, each round's draft also goes to a test reader: technically
+literate, has not seen the paper, reads the transcript once and is asked to
+reconstruct the mechanism, restate the worked example, say why the old answer
+was wrong, and name what was asserted without being explained. The instruction
+that makes it worth anything is "where the transcript does not let you answer,
+say so rather than filling the gap from your own knowledge".
+
+It is the only part of the loop that measures the thing the owner actually
+wants, and on round 3 it found what reading the draft myself did not.
+
 ## Round 3 (plan 2.5 / dialogue 3.2)
 
 First attempt failed and cost three plan calls: the new validator rule demanded
@@ -101,3 +113,52 @@ qualifier:** a rule in code holds, but only an *exact* rule belongs in the
 validator. Matching spelled-out numbers against digits is a guess, and a guess
 in the validator fails the run and bills for every attempt. Guesses go in
 `review.md`, where a wrong one costs a line the reader ignores.
+
+## Round 3's comprehension test: the mechanism was never there
+
+Round 3's worked example is good and I over-read it. The test reader followed
+the arithmetic easily, could restate it from memory, and still could not say
+why the two errors must balance -- because the script never says. It computes
+three cases and then asserts the law: *"at fixed compute, the two reducible
+errors must balance each other"*, with nothing before it that argues for it.
+
+**Round 1 had the argument** -- if one error were smaller you could shift
+budget from the larger to the smaller and lower the total loss, and you keep
+shifting until neither can help. Round 3 replaced it with the example. Three
+sampled points are a table, not a reason.
+
+Two further observations worth keeping, both of which I had missed:
+
+- **The toy proves its own claim and nobody looks.** At the balanced split the
+  two error terms both came out ten -- equal, which *is* the claim -- and no
+  host says so. The example computes the answer and walks past it.
+- **The toy is rigged with the symmetry it means to demonstrate.** Its
+  exponents are both exactly one, so balance is baked in by construction, and
+  the script then asserts that the conclusion carries over to the real
+  exponents "both near a third". Beating "all in on size" also means beating a
+  model trained on *one token*, which is not undertrained but untrained, so the
+  extremes it beats prove little about the real frontier.
+
+Other findings, in the order they cost the listener most:
+
+| Finding | Status |
+|---|---|
+| the fixed cosine schedule is the whole case against the old answer, asserted twice in different words and explained neither time | plan 2.7 |
+| the cold open spends seventy billion and one point four trillion, which S5 then asks the listener to guess; Theo guesses wrong about a fact he was in the room for | `spent_prediction` |
+| Nora asks a question in S2.6 and answers it herself in S2.7, with her catchphrase, which does not address the question | `self_setup` both directions, `pet_phrase` |
+| Theo asks "Compared to what?" and answers it in the same breath | `pet_phrase` |
+| "double the model, double the data" after "doubling both quadruples the cost" -- the rule as stated invites the wrong arithmetic | open |
+| IsoFLOP, envelope, parametric fit, cosine schedule, "the frontier" as a noun -- named, never explained | plan 2.6 moved corroboration out of the key idea; the rest is open |
+| S2.9 claims fixing the token count means "any change in loss could come from size alone, and you cannot separate the two effects" -- which is backwards, and points at the wrong defect | open |
+| the model is never named; the episode's punchline is anonymous | open |
+| four consecutive turns (S5.1 to S5.4) to ask one question | open |
+
+Ratings: understanding the mechanism 4/10, wanted to keep listening 6/10, two
+people thinking rather than one split in two 3/10.
+
+**What this changes about how I review a draft.** I had read S3 and S4 closely,
+found the example, and called the round a jump forward. S2 and S5 are much
+worse than S3 and S4, and the defect in S3 is invisible if you already know the
+argument -- which I did, so I supplied it myself while reading and credited the
+script with it. A reader who cannot do that is the only instrument that catches
+this.
