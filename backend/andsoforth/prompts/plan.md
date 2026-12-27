@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2.3 (2026-12-27).
+Version 2.4 (2026-12-27).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -14,6 +14,24 @@ place, fact IDs, total length, cold-open length, segment count, minimum
 segment length, and the one thing to remember: at most 25 words, no
 dashes) and sends violations back. There is no show memory and no
 archive yet (milestone 5), so: no callbacks to earlier episodes.
+
+Changes in version 2.4, from round 1 of the iteration loop (the plan and the
+first five segments of Chinchilla, step 3 only):
+- **A number the explanation turns on is a spoken number.** 2.3 left the
+  exponent near one half out of every `spoken_numbers` list, and it is the
+  paper's central figure: the script said it three times anyway. Checked in
+  code (`unplanned_number`).
+- **A planned moment may not use an image a later segment introduces.** 2.3
+  put "all the extra compute went into the pan, not the batter" in the
+  problem segment and the cake analogy itself in the next one, so the
+  listener hears the vehicle before the picture.
+- **In a planned exchange, the setup and the question that follows it belong
+  to different hosts.** 2.3 gave Theo both halves of the problem segment's
+  light moment, so he asked about what he had just said.
+- **The cold open poses the puzzle; it does not answer it.** 2.3 opened with
+  the result in its first sentence ("seventy billion beat two hundred eighty
+  billion, and won on nearly every benchmark") and then had to explain that
+  the result was not the interesting part.
 
 Changes in version 2.3, from the owner reading the first complete script
 (docs/owner-review-20261227.md). The episode was factually sound and never
@@ -86,6 +104,7 @@ How to tell the story:
 
 How to handle numbers:
 - A listener cannot scroll back. List in `spoken_numbers` the numbers that are actually said in the segment, at most three, written as they are spoken. Everything else stays in the key points for reference and in the show notes. Round where exactness does not matter ("about four times as many tokens"); keep the exact value in the fact.
+- **A number the explanation turns on is always spoken.** Where a key point argues *because this value is such and such*, that value belongs in `spoken_numbers`, and it has first claim on the segment's three. A segment whose mechanism rests on a number that nobody says is a segment the listener cannot check.
 - **A number earns its place only if it licenses a conclusion the sentence without it would not.** "Sixty-seven point six against sixty" does not: "it won clearly" says the same thing. "Fifty-one of fifty-seven tasks" does, because that is breadth and no adjective gives it. "Forecasters expected this only by mid-2023" does, because it turns a score into eighteen months of progress. A scoreboard of benchmark results belongs in the show notes, never in the episode.
 - Leave out architecture, tokenizer and hyperparameter details unless the story depends on them.
 - When a percentage changes into another percentage, the difference is in percentage points.
@@ -94,6 +113,7 @@ Segments:
 - At most {{ max_segments }} segments in total. Every segment outside the cold open has at least {{ min_segment_words }} words. Each segment carries one clear step of the story; its title works as a chapter in a podcast app.
 - Each segment has one leading host. **Leading means guiding the conversation towards the segment's aim, not speaking the most words**: if the lead steers at a few points and the narrative is better for it, that is right. Both hosts explain and both question. Spread the leads so that neither host dominates the episode over all.
 - **Every segment ends on the line that earns the next one.** Not on its own opening question, not on a verdict that should have opened it, not on a footnote after the real ending. Say in the goal what the last beat hands to the next segment.
+- **The cold open poses the puzzle and hands it over unanswered.** It may spend one concrete, surprising fact, and should, but the fact must be the thing that makes the answer worth hearing, never the answer: a cold open that states the result in its first sentence has to spend its last one explaining that the result was not the interesting part. Give it a title that asks something rather than one that compares two figures, and put the question it leaves open into the goal.
 - **A segment that reports - "does it work", "so what" - opens with its verdict** and then works out the nuances and the exceptions. A segment that **explains** must not: a derivation needs the listener holding a question, so the conclusion is earned rather than announced.
 - Key points: what must be said in the segment, each with the fact IDs from the brief that support it. Use only fact IDs that exist in the brief.
 - Word budgets: about one hundred fifty words per minute. Follow the budgets per part given below; the total must stay within the stated range.
@@ -106,6 +126,8 @@ Moments:
 - Analogy: take it from the brief where a good one exists. The break must be the instructive mismatch, the point where trusting the analogy would get the method wrong.
 - The disagreement must be real: a question on which a fair reader of this paper could land on either side, argued with the paper's evidence. Say who argues which side.
 - Light moments come out of the content and must be factually right. A joke that misstates the paper is an error, however funny.
+- **A planned exchange gives the setup and the question to different hosts.** One host states the finding, the other asks what it means. Written onto one host it becomes a lecture with a fake audience.
+- **A moment may only use an image the listener already has.** Do not reach forward to the analogy of a later segment for a joke in an earlier one: the vehicle without the picture is noise.
 - Where the brief records exceptions to a summary claim, the plan uses the detailed result ("better on nearly every task"), not the summary word ("on everything").
 
 Other rules:
