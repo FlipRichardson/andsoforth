@@ -1,6 +1,16 @@
 # dialogue: one segment of the episode (step 3)
 
-Version 3.3 (2026-12-27).
+Version 3.4 (2026-12-27).
+
+Changes in version 3.4, from the comprehension test on round 4:
+- **Say what is equal at the optimum, exactly.** Round 4 said "at the optimum
+  the two error terms balance", which is false for the paper's own exponents.
+  The gains from the last unit of compute spent on each side are equal; the
+  terms themselves are not.
+- **When a worked example changes a quantity, the multiplier and the new value
+  must agree.** Round 4 said "double the budget to forty thousand" where the
+  budget had been ten thousand, at the exact moment the scaling claim landed.
+- **A reference point is given in numbers before anything is compared to it.**
 
 Changes in version 3.3, from the comprehension test on round 3:
 - **The argument is said in words, and the example shows it.** The reader

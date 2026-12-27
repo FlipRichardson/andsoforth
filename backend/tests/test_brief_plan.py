@@ -323,3 +323,19 @@ def test_a_cold_open_may_not_spend_the_prediction():
         "to guess: the reveal is spent"]
     p["segments"][0]["spoken_numbers"] = ["two hundred eighty billion"]
     assert spent_prediction(_validate(p)) == []
+
+
+def test_a_comparison_needs_its_reference_point_spoken():
+    """Round 4: the payoff was "smaller than Gopher" and Gopher's size was never said."""
+    from andsoforth.pipeline.review import unspoken_baseline
+    p = deep(plan_dict())
+    for m in p["segments"][1]["moments"]:
+        if m["kind"] == "prediction":
+            m["description"] = ("Is the optimum bigger or smaller than Gopher's two hundred eighty "
+                                "billion parameters? It is seventy billion.")
+    p["segments"][1]["spoken_numbers"] = ["seventy billion"]
+    assert unspoken_baseline(_validate(p)) == [
+        "S2's prediction compares against two hundred eighty billion, which no segment speaks: "
+        "the listener never hears the number it is measured against"]
+    p["segments"][1]["spoken_numbers"].append("two hundred eighty billion")
+    assert unspoken_baseline(_validate(p)) == []

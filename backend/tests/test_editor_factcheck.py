@@ -212,3 +212,40 @@ def test_steps_4_and_5(committed_db, episode, tmp_path):  # noqa: F811
     removed = reset_from(default_steps(), ws, load_settings(ws), 4)
     assert {ws.editor_notes, ws.edited_segments_dir, ws.edited, ws.factcheck, ws.script} <= set(removed)
     assert ws.dialogue.exists()
+
+
+def test_a_correction_inside_a_planned_moment_is_reported_not_applied():
+    """Round 0 destroyed the mini example by renumbering it. A correction that
+    would remove a planned moment is held back for the owner."""
+    from andsoforth.pipeline.dialogue import Dialogue, SegmentText, Turn
+    from andsoforth.pipeline.factcheck import Correction, FactCheck, apply_corrections
+
+    script = Dialogue(segments=[SegmentText(
+        id="S3", part="key_idea", title="t", lead="nora", word_budget=100, words=12,
+        turns=[Turn(speaker="nora", text="Say the loss were a hundred over each.", fact_ids=[]),
+               Turn(speaker="theo", text="Balanced gives twenty.", fact_ids=[])])])
+    held = Correction(turn="S3.1", claim="toy loss", problem="the paper's fitted loss differs; "
+                      "renumbering it would remove the worked example", kind="misleading",
+                      corrected_text="Say the fitted loss were four hundred over each.", fact_ids=[],
+                      report_only=True)
+    applied = Correction(turn="S3.2", claim="twenty", problem="arithmetic", kind="wrong",
+                         corrected_text="Balanced gives twenty-one.", fact_ids=[])
+    out = apply_corrections(script, FactCheck(audit=[], method_check="ok",
+                                              findings=[held, applied]))
+    assert out.segments[0].turns[0].text == "Say the loss were a hundred over each."   # untouched
+    assert out.segments[0].turns[1].text == "Balanced gives twenty-one."               # corrected
+    assert out.words == sum(len(t.text.split()) for t in out.segments[0].turns)
+
+
+def test_a_missing_premise_may_not_be_merely_reported():
+    from andsoforth.pipeline.factcheck import FactCheck
+    bad = {"audit": [{"turn": "S3.1", "claim": "toy", "category": "example",
+                      "evidence": "no premise in the script", "verdict": "misleading"}],
+           "method_check": "ok",
+           "findings": [{"turn": "S3.1", "claim": "toy", "problem": "no premise",
+                         "kind": "premise_missing", "corrected_text": "Say the loss were one.",
+                         "fact_ids": [], "report_only": True}]}
+    with pytest.raises(ValidationError, match="a missing premise is fixed by saying it"):
+        FactCheck.model_validate(bad, context={"turns": {"S3.1"}, "last_turn": "S9.9",
+                                               "catchphrase": "and so on, and so forth",
+                                               "must_audit": [], "fact_ids": set()})

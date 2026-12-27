@@ -1,6 +1,6 @@
 # plan: the episode as a story (step 2)
 
-Version 2.7 (2026-12-27).
+Version 2.8 (2026-12-27).
 
 Input: the brief(s), the paper's outline, the episode profile (length, arc,
 listener mode, banter, cold open), the hosts' character cards, who signs
@@ -15,6 +15,26 @@ segment length, and the one thing to remember: at most 25 words, no
 dashes) and sends violations back. There is no show memory and no
 archive yet (milestone 5), so: no callbacks to earlier episodes.
 
+Changes in version 2.8, from the comprehension test on round 4:
+- **A condition on marginal quantities is not a condition on the quantities
+  themselves.** Round 4's takeaway was "at the optimum the two errors
+  balance", which is false for the paper's own exponents: what is equal at the
+  optimum is the gain from the last unit spent on each side, and the two error
+  terms are then in the ratio of the exponents, not equal. The episode's one
+  memorable sentence was wrong, and it was wrong in exactly the asymmetric case
+  the next segment spends four turns stress-testing.
+- **A toy may not assume the thing it is sent to show.** Round 4's example used
+  one half for both exponents, so equal scaling was baked into its setup; it
+  demonstrated that balance beats a lopsided split and nothing about scaling.
+  Either pick a toy that does not assume the claim, or say out loud what the
+  toy is granting itself.
+- **The number a comparison is measured against is spoken.** Checked in the
+  review. Round 4's payoff was "smaller than Gopher" and never said how big
+  Gopher is.
+- **The cold open and the prediction do not ask the same question.** Round 4
+  asked "bigger or more reading?" in the cold open and "bigger or smaller than
+  Gopher?" five turns later, and the same host guessed wrong both times.
+
 Changes in version 2.7, from the comprehension test on round 3 (a reader who
 had not seen the paper, asked to reconstruct the mechanism from the script):
 - **The worked example illustrates the argument; it does not replace it.** The
@@ -24,6 +44,7 @@ had not seen the paper, asked to reconstruct the mechanism from the script):
   last unit of compute spent on size buys the same reduction as the last unit
   spent on data, because otherwise you would move compute from the worse buy
   to the better one and so would not be at the optimum.
+- **A toy may not assume what it is sent to show.** Choose the toy's numbers so that the claim has to come out of the arithmetic rather than out of the setup. Where the toy has to grant itself something to stay followable by ear, say so in the description, so the script can say it too.
 - **The toy points at its own result.** In round 3's example the two errors at
   the balanced split were both ten, which is the claim made visible, and
   nobody said so.
@@ -132,7 +153,7 @@ The goal of the show: listeners understand the paper's approach thoroughly, and 
 How to tell the story:
 - Follow the listener's questions, not the paper's sections. Use the arc parts given below, in that order. A part may have more than one segment (for example the key idea split in two), but every part needs at least one.
 - The key idea is the largest part, and it runs in three layers, one segment each, named in the `layer` field:
-  - **build**: the mechanism derived so that the listener could rebuild it. **Write the reason into the key points, in words.** Not that the quantities balance, but why they must: what you would do if they did not, and why doing it would leave you better off, so that the balance is the only place left to stand. A worked example makes that reason visible and never stands in for it - a listener who can follow the arithmetic and cannot state the reason has been shown a table. Concrete before abstract. An analogy that carries the argument rather than decorating it, and the point where it breaks, chosen so that the break teaches something about the method. Numbers last, as confirmation. **This segment has the largest word budget in the episode** - give it the room and take it from the results and the "so what".
+  - **build**: the mechanism derived so that the listener could rebuild it. **Write the reason into the key points, in words, and state it exactly.** Where the paper's optimum comes from setting a derivative to zero, what the optimum equalises is the *gain from the last unit* spent on each side, which is not the same as the two quantities being equal, and a key point that says they are equal is false wherever the exponents differ. Say why the balance must hold: what you would do if they did not, and why doing it would leave you better off, so that the balance is the only place left to stand. A worked example makes that reason visible and never stands in for it - a listener who can follow the arithmetic and cannot state the reason has been shown a table. Concrete before abstract. An analogy that carries the argument rather than decorating it, and the point where it breaks, chosen so that the break teaches something about the method. Numbers last, as confirmation. **This segment has the largest word budget in the episode** - give it the room and take it from the results and the "so what".
   - **stress**: the same idea under stress, which is what makes a second pass deeper instead of merely longer. The objection a sharp listener now has; or the historical wrong answer and why it was wrong; or the equation perturbed - what would change if this exponent were twice as large? If the old belief was wrong only because two measured numbers happen to be close, say so: that is what makes those numbers worth hearing.
   - **land**: the mechanism applied to one concrete case, ending on the prediction it makes. Not the outcome - whether the prediction held is what the "does it work" part answers.
   - **The build layer states the claim; the stress layer tests it.** Write the perturbation, the objection or the failure case into the stress layer's goal only. Put into both and the script says it twice in near-identical words, the second telling has nothing left to resolve, and the stress layer turns into a recap.

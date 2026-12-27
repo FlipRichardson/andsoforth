@@ -137,6 +137,23 @@ def spent_prediction(plan: PlanFile) -> list[str]:
     return found
 
 
+def unspoken_baseline(plan: PlanFile) -> list[str]:
+    """Round 4: the episode turned on being "smaller than Gopher" and never said how
+    big Gopher is, so its payoff compared to a number the listener was never given.
+    A figure a planned moment argues against has to be spoken somewhere."""
+    spoken = {n.lower() for s in plan.segments for e in s.spoken_numbers for n in numbers_in(e)}
+    found = []
+    for seg in plan.segments:
+        for m in seg.moments:
+            if m.kind not in ("prediction", "hook"):
+                continue
+            missing = sorted({n.lower() for n in numbers_in(m.description)} - spoken)
+            if missing:
+                found.append(f"{seg.id}'s {m.kind} compares against {', '.join(missing)}, which no "
+                             f"segment speaks: the listener never hears the number it is measured against")
+    return found
+
+
 def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list[str]:
     """Findings worth a look; none of them blocks the run."""
     found = []
@@ -149,7 +166,7 @@ def plan_checks(ws: Workspace, plan: PlanFile, briefs: dict[int, Brief]) -> list
                 body.setdefault(fid, []).append(seg.id)
 
     found += unsayable_examples(plan)
-    found += spent_prediction(plan)
+    found += spent_prediction(plan) + unspoken_baseline(plan)
 
     for n, b in briefs.items():
         unused = [fid for fid in b.key_result_ids if fid not in used]
@@ -395,11 +412,20 @@ def _factcheck(ws: Workspace) -> list[str]:
     if not fc.findings:
         out += ["No findings: nothing was corrected.", ""]
     else:
-        out += [f"{len(fc.findings)} findings, all applied to the final script:", ""]
+        held = [c for c in fc.findings if c.report_only]
+        applied = len(fc.findings) - len(held)
+        out += [f"{len(fc.findings)} findings, {applied} applied to the final script"
+                + (f", {len(held)} reported only" if held else "") + ":", ""]
         for c in fc.findings:
-            out += [f"- **{c.turn}** ({c.kind}): {c.claim}", f"  - *Problem:* {c.problem}",
-                    f"  - *Now:* {c.corrected_text}{_facts(c.fact_ids)}"]
+            flag = ", REPORTED, NOT APPLIED" if c.report_only else ""
+            out += [f"- **{c.turn}** ({c.kind}{flag}): {c.claim}", f"  - *Problem:* {c.problem}",
+                    f"  - *{'Suggested' if c.report_only else 'Now'}:* "
+                    f"{c.corrected_text}{_facts(c.fact_ids)}"]
         out.append("")
+        if held:
+            out += ["Applying these would have removed a planned moment, so the turns stand as "
+                    "written and the decision is the owner's: "
+                    + ", ".join(c.turn for c in held) + ".", ""]
     if fc.audit:
         out += ["<details><summary>The whole audit</summary>", "", "| Turn | Claim | Category | Verdict | Evidence |",
                 "|---|---|---|---|---|"]
@@ -541,4 +567,4 @@ def write_review(ws: Workspace) -> None:
     write_text(ws.review, "\n".join(lines).rstrip() + "\n")
 
 
-__all__ = ["MOMENTS", "part_words", "plan_checks", "spent_prediction", "unsayable_examples", "write_review"]
+__all__ = ["MOMENTS", "part_words", "plan_checks", "spent_prediction", "unsayable_examples", "unspoken_baseline", "write_review"]

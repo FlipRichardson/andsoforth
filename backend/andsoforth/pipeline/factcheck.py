@@ -72,10 +72,14 @@ class Correction(BaseModel):
     turn: str = Field(description="The turn's address, e.g. S3.4")
     claim: str = Field(description="What the turn claims, quoted or summarised")
     problem: str = Field(description="What is wrong, with the paper's location (section, table, page)")
-    kind: Literal["wrong", "misleading", "imprecise", "unsupported"]
+    kind: Literal["wrong", "misleading", "imprecise", "unsupported", "premise_missing"]
     corrected_text: str = Field(min_length=1, description="The whole turn, corrected, by the same speaker, "
                                                           "in the same spoken style; change as little as possible")
     fact_ids: list[str] = Field(description="IDs of the brief's facts the corrected turn relies on")
+    report_only: bool = Field(default=False, description="True only where applying the correction would "
+                                                         "destroy a planned moment of the episode. The turn "
+                                                         "is then left as it stands and the problem is "
+                                                         "reported to the owner instead. Say why in `problem`")
 
 
 class FactCheck(BaseModel):
@@ -115,6 +119,9 @@ class FactCheck(BaseModel):
             unknown = sorted(set(c.fact_ids) - ctx["fact_ids"])
             if unknown:
                 errors.append(f"{c.turn}: unknown fact IDs (not in the brief): {unknown}")
+            if c.kind == "premise_missing" and c.report_only:
+                errors.append(f"{c.turn}: a missing premise is fixed by saying it, not reported; "
+                              f"put the premise into corrected_text")
             if c.turn == ctx["last_turn"] and not ends_with_catchphrase(c.corrected_text, ctx["catchphrase"]):
                 errors.append(f'{c.turn} is the last turn: its corrected text must still end with '
                               f'"{ctx["catchphrase"]}"')
@@ -147,7 +154,10 @@ def apply_corrections(script: Dialogue, check: FactCheck) -> Dialogue:
         turns = []
         for i, t in enumerate(s.turns, 1):
             c = by_turn.get(f"{s.id}.{i}")
-            turns.append(Turn(speaker=t.speaker, text=c.corrected_text, fact_ids=c.fact_ids) if c else t)
+            if c is None or c.report_only:   # reported to the owner, the turn stays as written
+                turns.append(t)
+            else:
+                turns.append(Turn(speaker=t.speaker, text=c.corrected_text, fact_ids=c.fact_ids))
         segments.append(s.model_copy(update={"turns": turns, "words": count_words(turns)}))
     return Dialogue(segments=segments)
 
@@ -186,7 +196,10 @@ def run(ctx: RunContext) -> None:
     for c in check.findings:
         kinds[c.kind] = kinds.get(c.kind, 0) + 1
     summary = ", ".join(f"{n} {k}" for k, n in sorted(kinds.items())) or "nothing to correct"
+    held = [c.turn for c in check.findings if c.report_only]
     ctx.say(f"  {len(check.findings)} findings ({summary}); {final.words} words")
+    if held:
+        ctx.say(f"  reported, not applied (a planned moment): {', '.join(held)}")
     write_json(ctx.ws.factcheck, check)
     write_json(ctx.ws.script, final)
 
