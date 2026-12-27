@@ -172,3 +172,59 @@ genuinely different approaches, rather than the owner reading every variant.
   Claude's judgement converges on Claude's taste. They stay with the owner.
 - **The real acceptance test** is the owner reading an episode and being able to
   explain the mechanism afterwards. Until then this optimises a proxy.
+
+## S6, does it work ("Same Compute, Better Model")
+
+A scoreboard read aloud: five benchmark pairs, twelve numbers in 230 words, and
+the second number parade in a row after S5. The content of the segment is its
+last line (S6.12: at identical compute the smaller model trained longer wins).
+
+- **The best item is buried at position ten.** Forecasters expected the mid-2023
+  state of the art to reach 63.4 % on MMLU; Chinchilla beat that in 2022. It
+  converts a score into a span of time, and it is delivered flatly after five
+  benchmark pairs with no reaction - the same failure as S5.7.
+- **The scoreboard belongs in the show notes**, which SPEC already defines as a
+  study sheet. A table of benchmark scores is useful there and useless by ear.
+- **The planned light moment never materialised** and nothing checks it: light
+  moments are validated in the plan, but no check asks whether they reached the
+  script.
+- **Two things work and should be kept:** S6.9's forward reference ("we will come
+  back to that", and it does, in S7) is a real thread; and two fact-check
+  corrections (S6.1, S6.7) landed invisibly, so corrections are not always
+  destructive.
+
+### Decided: answer the question first, in reporting segments only
+
+**The episode withholds its answer; each segment answers its own question at
+once.** The owner's framing, and it is the topic-sentence idea from expository
+writing: state the point, then give the detail. S6 does the opposite, holding its
+verdict to the final turn, so the listener meets six percentages without knowing
+which matter. S2 breaks the same rule the other way, ending on the question it
+opened with.
+
+**The boundary matters, or the two rules fight each other:**
+
+- **Reporting segments** (does it work, so what) open with the verdict, then work
+  out nuances, with numbers as representatives.
+- **Explaining segments** (the key idea) must not. A derivation needs the listener
+  holding a question; announcing the conclusion first produces S3, where every
+  turn is an assertion and nothing is earned. Build/stress/land applies there.
+
+### Decided: which numbers a listener hears
+
+A number earns its place if it licenses a conclusion the sentence without it
+would not. This is the selection rule for the planned "numbers the listener
+hears" field, which previously had a count but no criterion.
+
+- "67.6 against 60" - fails: "it won clearly" carries the same information.
+- "51 of 57 tasks" - earns it: that is breadth, and no adjective supplies it.
+- "forecasters expected 63.4 % by mid-2023" - earns it: it converts a score into
+  eighteen months of progress.
+
+### Open: the result is announced twice
+
+S5 closes the key idea on the payoff (Chinchilla won, four times smaller), so by
+the time "does it work?" arrives the result is not news. Either the key idea ends
+on the **prediction** (the frontier says Gopher should have been 70 billion) and
+leaves the outcome open - Claude's preference, as it gives S6 a real question - or
+S6 stops asking whether it won and asks how convincingly and where it did not.
